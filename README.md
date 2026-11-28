@@ -191,3 +191,6 @@ Swagger UI is enabled in all profiles; to hide it in production set `SPRINGDOC_A
 - Deploy with the CLI: `vercel deploy --prod` inside each folder (frontend needs `--build-env API_URL=https://<backend>/api`).
 - **Reminders:** serverless instances sleep, so `vercel.json` registers a cron that calls `GET /api/internal/cron/sms` (secured by `CRON_SECRET`; Vercel sends it automatically). On the Hobby plan Vercel cron runs at most once a day; on Pro, change the schedule in `kahvi-salon-backend/vercel.json` to e.g. `*/15 * * * *`.
 - **Limits of this setup:** the container filesystem is ephemeral (`/tmp`), so photos uploaded in the admin do not persist (bundled service/gallery photos do); cold starts take several seconds; rate limiting is per instance. For uploads, use object storage (e.g. Vercel Blob, S3) before relying on the upload feature.
+
+
+Daily development update.
