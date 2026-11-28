@@ -37,6 +37,7 @@ class NotificationServiceImplTest {
     @Mock SmsLogRepository logs;
     @Mock SettingsService settings;
     @Mock PlatformTransactionManager txManager;
+    @Mock com.kahvi.salon.repository.AdminNotificationRepository adminNotifications;
     @Mock SmsService sms;
 
     NotificationServiceImpl service;
@@ -46,7 +47,7 @@ class NotificationServiceImplTest {
     void setUp() {
         lenient().when(sms.providerName()).thenReturn("MOCK");
         service = new NotificationServiceImpl(appointments, logs, sms, settings,
-                new SalonProperties("Kahvi", ZoneId.of("America/Chicago"), null), Clock.fixed(NOW, ZoneOffset.UTC), txManager);
+                new SalonProperties("Kahvi", ZoneId.of("America/Chicago"), null), Clock.fixed(NOW, ZoneOffset.UTC), txManager, adminNotifications);
 
         Customer c = new Customer();
         c.setFullName("Jane Doe");

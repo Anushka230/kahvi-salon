@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, input, signal } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { forkJoin } from 'rxjs';
 
@@ -17,7 +17,10 @@ export const STATUSES: AppointmentStatus[] = ['PENDING', 'CONFIRMED', 'COMPLETED
   imports: [ReactiveFormsModule, FormsModule, Alert],
   templateUrl: './admin-appointments.html',
 })
-export class AdminAppointments {
+export class AdminAppointments implements OnInit {
+  /** Optional ?q=<reference> (bound from the route) so a notification can open the booking directly. */
+  readonly q = input<string | undefined>();
+
   private readonly admin = inject(AdminApi);
   private readonly publicApi = inject(PublicApi);
   private readonly fb = inject(FormBuilder);
@@ -51,6 +54,11 @@ export class AdminAppointments {
       next: ({ s, st }) => { this.services.set(s); this.staff.set(st); },
       error: (e: unknown) => this.error.set(problemMessage(e)),
     });
+  }
+
+  ngOnInit(): void {
+    const q = this.q();
+    if (q) this.filters.patchValue({ q });
     this.load();
   }
 

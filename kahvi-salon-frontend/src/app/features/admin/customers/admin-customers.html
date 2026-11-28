@@ -1,0 +1,75 @@
+<div class="row"><h1 style="margin:0">Customers</h1><span class="spacer"></span><button class="btn btn--outline btn--sm" type="button" (click)="exportCsv()">Export CSV</button></div>
+<p class="muted">Everyone who has booked is saved here automatically, with their appointment history. Customer details are private to you and your staff.</p>
+
+<form class="toolbar" [formGroup]="filter" (ngSubmit)="search()">
+  <div class="field" style="min-width:280px"><label for="cu-q">Search name, email or mobile</label><input id="cu-q" type="search" formControlName="q" placeholder="Jane / jane@example.com / 630555"></div>
+  <button class="btn btn--dark btn--sm" type="submit">Search</button>
+</form>
+
+<app-alert [message]="error()" />
+<app-alert kind="success" [message]="notice()" />
+
+<div class="table-wrap">
+  <table class="data">
+    <thead><tr><th>Customer</th><th>Contact</th><th>SMS consent</th><th>Bookings</th><th>Last appointment</th><th>Customer since</th><th></th></tr></thead>
+    <tbody>
+      @if (loading()) { <tr><td colspan="7"><div class="spinner" role="status" aria-label="Loading"></div></td></tr> }
+      @else {
+        @for (c of page()?.content; track c.id) {
+          <tr>
+            <td><strong>{{ c.fullName }}</strong></td>
+            <td>{{ c.email }}<br><span class="muted">{{ c.phone }}</span></td>
+            <td><span class="badge" [class.badge--COMPLETED]="c.smsConsent">{{ c.smsConsent ? 'Yes' : 'No' }}</span></td>
+            <td>{{ c.appointmentCount }}</td>
+            <td>{{ date(c.lastAppointmentAt) }}</td>
+            <td>{{ date(c.createdAt) }}</td>
+            <td><button class="btn btn--outline btn--sm" type="button" (click)="open(c)">View</button></td>
+          </tr>
+        } @empty { <tr><td colspan="7" class="center muted">No customers yet. They appear here after their first booking.</td></tr> }
+      }
+    </tbody>
+  </table>
+  @if (page(); as p) {
+    <div class="pager">
+      <span>{{ p.totalElements }} customer(s) &middot; page {{ p.page + 1 }} of {{ p.totalPages || 1 }}</span>
+      <span class="row">
+        <button class="btn btn--outline btn--sm" type="button" [disabled]="p.page === 0" (click)="load(p.page - 1)">Previous</button>
+        <button class="btn btn--outline btn--sm" type="button" [disabled]="p.page + 1 >= p.totalPages" (click)="load(p.page + 1)">Next</button>
+      </span>
+    </div>
+  }
+</div>
+
+@if (detail(); as d) {
+  <div class="modal-backdrop" (click)="close()">
+    <div class="modal modal--wide" role="dialog" aria-modal="true" aria-labelledby="cu-title" (click)="$event.stopPropagation()">
+      <h2 id="cu-title">{{ d.customer.fullName }}</h2>
+      <dl class="detail-list">
+        <dt>Email</dt><dd><a [href]="'mailto:' + d.customer.email">{{ d.customer.email }}</a></dd>
+        <dt>Mobile</dt><dd><a [href]="'tel:' + d.customer.phone">{{ d.customer.phone }}</a></dd>
+        <dt>SMS consent</dt><dd>{{ d.customer.smsConsent ? 'Yes (agreed when booking)' : 'No, no texts will be sent' }}</dd>
+        <dt>Customer since</dt><dd>{{ date(d.customer.createdAt) }}</dd>
+      </dl>
+
+      <div class="field">
+        <label for="cu-notes">Private notes (only you can see these)</label>
+        <textarea id="cu-notes" name="notes" [value]="notes" (input)="notes = $any($event.target).value" maxlength="2000" placeholder="Preferences, allergies, formulas, reminders…"></textarea>
+      </div>
+      <button class="btn btn--primary btn--sm" type="button" [disabled]="saving()" (click)="saveNotes()">Save notes</button>
+
+      <h3 class="mt-2">Appointment history ({{ d.appointments.length }})</h3>
+      <div class="table-wrap">
+        <table class="data">
+          <thead><tr><th>Ref</th><th>When</th><th>Service</th><th>Stylist</th><th>Status</th><th>Paid</th></tr></thead>
+          <tbody>
+            @for (a of d.appointments; track a.id) {
+              <tr><td>{{ a.referenceNumber }}</td><td>{{ when(a.startsAt) }}</td><td>{{ a.serviceName }}</td><td>{{ a.staffName }}</td>
+                  <td><span class="badge badge--{{ a.status }}">{{ a.status }}</span></td><td>{{ a.amountPaid && a.amountPaid > 0 ? money(a.amountPaid) : '—' }}</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="modal__actions"><button class="btn btn--dark btn--sm" type="button" (click)="close()">Close</button></div>
+    </div>
+  </div>
+}

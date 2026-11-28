@@ -113,6 +113,20 @@ public class SettingsServiceImpl implements SettingsService {
     public int reminderHours() { return getInt("sms.reminder_hours", 24); }
 
     @Override
+    public AdminNotifySettingsDto getAdminNotify() {
+        return new AdminNotifySettingsDto(Boolean.parseBoolean(get("notify.admin.enabled", "true")), get("notify.admin.phone", ""));
+    }
+
+    @Override @Transactional
+    public AdminNotifySettingsDto updateAdminNotify(AdminNotifySettingsDto d) {
+        String phone = d.phone() == null || d.phone().isBlank() ? "" : com.kahvi.salon.validation.PhoneNumbers.normalize(d.phone());
+        if (phone == null) throw new BusinessRuleException("Enter a valid mobile number for alerts, e.g. (630) 555-0100");
+        put("notify.admin.enabled", String.valueOf(d.enabled()));
+        put("notify.admin.phone", phone);
+        return getAdminNotify();
+    }
+
+    @Override
     public PublicSettingsResponse getPublic() {
         return new PublicSettingsResponse(getContact(), getBookingSettings(),
                 Boolean.parseBoolean(get("hours.verified", "false")), props.timezone().getId());

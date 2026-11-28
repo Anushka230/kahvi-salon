@@ -26,5 +26,12 @@ public class AppointmentNotificationListener {
         } catch (Exception ex) {
             log.error("Failed to process {} notification for appointment {}", e.type(), e.appointmentId(), ex);
         }
+        if (e.type() == com.kahvi.salon.entity.SmsMessageType.BOOKED) {   // a new booking: alert the owner too (independent of the customer's SMS)
+            try {
+                notifications.notifyAdminOfNewBooking(e.appointmentId());
+            } catch (Exception ex) {
+                log.error("Failed to notify admin of new booking {}", e.appointmentId(), ex);
+            }
+        }
     }
 }

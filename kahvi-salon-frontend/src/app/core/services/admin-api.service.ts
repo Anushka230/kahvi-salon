@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
 import {
-  AdminAppointment, AppointmentStatus, BookingSettings, BusinessHours, Category, ContactMessage, ContactSettings,
+  AdminAppointment, AdminNotifySettings, AppointmentStatus, CustomerDetail, CustomerSummary, NotificationFeed, BookingSettings, BusinessHours, Category, ContactMessage, ContactSettings,
   DashboardSummary, GalleryCategory, GalleryPhoto, Holiday, Page, Review, ServiceItem, SmsLog, SmsSettings, StaffMember,
 } from '../models/api.models';
 
@@ -87,6 +87,23 @@ export class AdminApi {
     return r.id ? this.http.put<Review>(this.base + '/reviews/' + r.id, body) : this.http.post<Review>(this.base + '/reviews', body);
   }
   deleteReview(id: string): Observable<void> { return this.http.delete<void>(this.base + '/reviews/' + id); }
+
+  // customers (merchant CRM)
+  customers(q: string, page = 0): Observable<Page<CustomerSummary>> {
+    let params = new HttpParams().set('page', page).set('size', 20);
+    if (q) params = params.set('q', q);
+    return this.http.get<Page<CustomerSummary>>(this.base + '/customers', { params });
+  }
+  customer(id: string): Observable<CustomerDetail> { return this.http.get<CustomerDetail>(this.base + '/customers/' + id); }
+  saveCustomerNotes(id: string, notes: string): Observable<CustomerDetail> { return this.http.put<CustomerDetail>(this.base + '/customers/' + id + '/notes', { notes }); }
+  exportCustomers(): Observable<Blob> { return this.http.get(this.base + '/customers/export', { responseType: 'blob' }); }
+
+  // new-booking alerts
+  notifications(): Observable<NotificationFeed> { return this.http.get<NotificationFeed>(this.base + '/notifications'); }
+  markNotificationRead(id: string): Observable<void> { return this.http.put<void>(this.base + '/notifications/' + id + '/read', {}); }
+  markAllNotificationsRead(): Observable<void> { return this.http.put<void>(this.base + '/notifications/read-all', {}); }
+  notifySettings(): Observable<AdminNotifySettings> { return this.http.get<AdminNotifySettings>(this.base + '/settings/notifications'); }
+  saveNotifySettings(s: AdminNotifySettings): Observable<AdminNotifySettings> { return this.http.put<AdminNotifySettings>(this.base + '/settings/notifications', s); }
 
   // inbox
   messages(): Observable<ContactMessage[]> { return this.http.get<ContactMessage[]>(this.base + '/contact-messages'); }

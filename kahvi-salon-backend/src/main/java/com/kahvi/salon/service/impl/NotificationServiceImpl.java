@@ -1,7 +1,9 @@
 package com.kahvi.salon.service.impl;
 
 import com.kahvi.salon.config.SalonProperties;
+import com.kahvi.salon.dto.AdminNotifySettingsDto;
 import com.kahvi.salon.entity.*;
+import com.kahvi.salon.repository.AdminNotificationRepository;
 import com.kahvi.salon.repository.AppointmentRepository;
 import com.kahvi.salon.repository.SmsLogRepository;
 import com.kahvi.salon.service.NotificationService;
@@ -34,6 +36,7 @@ public class NotificationServiceImpl implements NotificationService {
 
     private final AppointmentRepository appointments;
     private final SmsLogRepository logs;
+    private final AdminNotificationRepository adminNotifications;
     private final SmsService sms;
     private final SettingsService settings;
     private final SalonProperties props;
@@ -42,7 +45,8 @@ public class NotificationServiceImpl implements NotificationService {
 
     public NotificationServiceImpl(AppointmentRepository appointments, SmsLogRepository logs, SmsService sms,
                                    SettingsService settings, SalonProperties props, Clock clock,
-                                   PlatformTransactionManager txManager) {
+                                   PlatformTransactionManager txManager, AdminNotificationRepository adminNotifications) {
+        this.adminNotifications = adminNotifications;
         this.appointments = appointments;
         this.logs = logs;
         this.sms = sms;
@@ -108,6 +112,45 @@ public class NotificationServiceImpl implements NotificationService {
     }
 
     @Override
+    public void notifyAdminOfNewBooking(UUID appointmentId) {
+        tx.executeWithoutResult(status -> {
+            Appointment a = appointments.findById(appointmentId).orElse(null);
+            if (a == null) return;
+            String key = dedupeKey(a, SmsMessageType.ADMIN_NEW_BOOKING);
+            if (adminNotifications.existsByDedupeKey(key)) return;
+            String message = adminSummary(a);
+
+            AdminNotification n = new AdminNotification();
+            n.setType("NEW_BOOKING");
+            n.setMessage(message);
+            n.setAppointmentId(a.getId());
+            n.setReferenceNumber(a.getReferenceNumber());
+            n.setDedupeKey(key);
+            adminNotifications.save(n);   // the dashboard alert is always created
+
+            AdminNotifySettingsDto cfg = settings.getAdminNotify();
+            if (cfg.enabled() && cfg.phone() != null && !cfg.phone().isBlank() && settings.isSmsEnabled() && !logs.existsByDedupeKey(key)) {
+                SmsLog entry = new SmsLog();
+                entry.setAppointment(a);
+                entry.setRecipient(cfg.phone());
+                entry.setMessageType(SmsMessageType.ADMIN_NEW_BOOKING);
+                entry.setBody(message);
+                entry.setDedupeKey(key);
+                entry.setProvider(sms.providerName());
+                logs.save(entry);
+                attempt(entry);   // sent to the OWNER's own number, so customer consent does not apply
+            }
+        });
+    }
+
+    private String adminSummary(Appointment a) {
+        ZonedDateTime local = a.getStartAt().atZone(props.timezone());
+        return "New booking %s: %s, %s, %s at %s. Tel %s."
+                .formatted(a.getReferenceNumber(), a.getCustomer().getFullName(), a.getService().getName(),
+                        DateTimeFormatter.ofPattern("EEE MMM d", Locale.US).format(local), TIME.format(local), a.getCustomer().getPhone());
+    }
+
+    @Override
     public int sendDueReminders() {
         Instant now = clock.instant();
         int hours = settings.reminderHours();
@@ -146,7 +189,7 @@ public class NotificationServiceImpl implements NotificationService {
     // ---- message content
     public static String dedupeKey(Appointment a, SmsMessageType type) {
         return switch (type) {
-            case BOOKED, CONFIRMED, CANCELLED -> type + ":" + a.getId();
+            case BOOKED, CONFIRMED, CANCELLED, ADMIN_NEW_BOOKING -> type + ":" + a.getId();
             case RESCHEDULED, REMINDER -> type + ":" + a.getId() + ":" + a.getStartAt().getEpochSecond();
         };
     }
@@ -159,6 +202,7 @@ public class NotificationServiceImpl implements NotificationService {
         String service = a.getService().getName();
         String phone = settings.getContact().phone();
         return switch (type) {
+            case ADMIN_NEW_BOOKING -> adminSummary(a);
             case BOOKED -> "Hi %s, we received your appointment request at Kahvi Hair Salon for %s at %s. Service: %s. Reference: %s. We will confirm it shortly. Reply STOP to opt out."
                     .formatted(name, date, time, service, a.getReferenceNumber());
             case CONFIRMED -> "Hi %s, your appointment at Kahvi Hair Salon is confirmed for %s at %s. Service: %s. We look forward to seeing you!"

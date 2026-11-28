@@ -56,6 +56,13 @@ public class AdminSettingsController {
     @PutMapping("/sms")
     public SmsSettingsResponse updateSms(@Valid @RequestBody SmsSettingsDto dto) { return settings.updateSms(dto); }
 
+    @GetMapping("/notifications")
+    @Operation(summary = "Where new-booking alerts are texted (the owner's own number)")
+    public AdminNotifySettingsDto notifications() { return settings.getAdminNotify(); }
+
+    @PutMapping("/notifications")
+    public AdminNotifySettingsDto updateNotifications(@Valid @RequestBody AdminNotifySettingsDto dto) { return settings.updateAdminNotify(dto); }
+
     @GetMapping("/holidays")
     public List<HolidayResponse> holidays() { return settings.listHolidays(false); }
 

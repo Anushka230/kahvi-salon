@@ -4,6 +4,7 @@
   <button type="button" role="tab" [class.is-active]="tab() === 'holidays'" (click)="tab.set('holidays')">Holidays</button>
   <button type="button" role="tab" [class.is-active]="tab() === 'booking'" (click)="tab.set('booking')">Booking rules</button>
   <button type="button" role="tab" [class.is-active]="tab() === 'contact'" (click)="tab.set('contact')">Contact details</button>
+  <button type="button" role="tab" [class.is-active]="tab() === 'alerts'" (click)="tab.set('alerts')">New-booking alerts</button>
   <button type="button" role="tab" [class.is-active]="tab() === 'sms'" (click)="tab.set('sms')">SMS</button>
 </div>
 <app-alert [message]="error()" />
@@ -71,6 +72,19 @@
           <div class="field full"><label for="c4">Email (optional)</label><input id="c4" type="email" formControlName="email"></div>
         </div>
         <button class="btn btn--primary btn--sm" type="submit" [disabled]="contactForm.invalid">Save contact details</button>
+      </form>
+    </div>
+  }
+  @case ('alerts') {
+    <div class="panel">
+      <h2>New-booking alerts</h2>
+      <p>Every new booking appears in the <strong>Alerts</strong> bell on the left of this dashboard. Add your mobile number to also get a text message each time someone books.</p>
+      <p class="muted" style="font-size:.85rem">Texts use the SMS provider ({{ provider() || '…' }}).
+        @if (provider() === 'MOCK') { Right now that is the <strong>mock</strong> provider, so texts are only logged, not delivered. Add the Twilio settings on the server to receive real texts. }</p>
+      <form [formGroup]="alertForm" (ngSubmit)="saveAlerts()">
+        <label class="checkbox"><input type="checkbox" formControlName="enabled"><span>Text me when a new booking comes in</span></label>
+        <div class="field" style="max-width:320px"><label for="al-phone">Your mobile number</label><input id="al-phone" type="tel" formControlName="phone" placeholder="(630) 555-0100"><span class="field__hint">Leave empty to use the dashboard bell only.</span></div>
+        <button class="btn btn--primary btn--sm" type="submit">Save alert settings</button>
       </form>
     </div>
   }

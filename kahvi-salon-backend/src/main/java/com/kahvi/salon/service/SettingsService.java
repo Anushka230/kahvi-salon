@@ -17,6 +17,9 @@ public interface SettingsService {
     boolean isSmsEnabled();
     int reminderHours();
 
+    AdminNotifySettingsDto getAdminNotify();
+    AdminNotifySettingsDto updateAdminNotify(AdminNotifySettingsDto dto);
+
     PublicSettingsResponse getPublic();
 
     BusinessHoursResponse getBusinessHours();

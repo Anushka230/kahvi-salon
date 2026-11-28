@@ -27,6 +27,11 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID>,
         order by a.startAt""")
     List<Appointment> findActiveOverlapping(@Param("staffId") UUID staffId, @Param("from") Instant from, @Param("to") Instant to);
 
+    List<Appointment> findByCustomerIdOrderByStartAtDesc(UUID customerId);
+
+    @Query("select a.customer.id, count(a), max(a.startAt) from Appointment a where a.customer.id in :ids group by a.customer.id")
+    List<Object[]> statsForCustomers(@Param("ids") Collection<UUID> ids);
+
     long countByStatus(AppointmentStatus status);
     long countByStartAtGreaterThanEqualAndStartAtLessThan(Instant from, Instant to);
     long countByStatusInAndStartAtGreaterThanEqual(Collection<AppointmentStatus> statuses, Instant from);

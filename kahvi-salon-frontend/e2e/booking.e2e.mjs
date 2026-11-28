@@ -143,6 +143,32 @@ try {
   await page.waitForSelector('tr:has-text("' + ref + '") .badge--CONFIRMED');
   check('admin confirm updates status to CONFIRMED', true);
 
+  // ---------------------------------------------------------------- new-booking alert (bell) + customers
+  await page.waitForSelector('.bell__badge');
+  await page.click('.bell__btn');
+  await page.waitForSelector('.bell__item');
+  check('bell shows an alert for the new booking', (await page.locator('.bell__item:has-text("' + ref + '")').count()) >= 1);
+  await shot(page, '07b-admin-bell');
+  await page.click('.bell__item:has-text("' + ref + '")');
+  await page.waitForURL('**/admin/appointments?q=' + ref);
+  await page.waitForSelector('tr:has-text("' + ref + '")');
+  check('clicking the alert opens that booking', true);
+
+  await page.goto(BASE + '/admin/customers');
+  await page.waitForSelector('table.data');
+  await page.fill('#cu-q', 'E2E Customer');
+  await page.click('button:has-text("Search")');
+  await page.waitForSelector('tr:has-text("E2E Customer")');
+  check('customer was saved and is listed in Customers', true);
+  await page.click('tr:has-text("E2E Customer") button:has-text("View")');
+  await page.waitForSelector('#cu-notes');
+  await page.fill('#cu-notes', 'E2E note: prefers mornings');
+  await page.click('button:has-text("Save notes")');
+  await page.waitForSelector('.alert--success');
+  check('customer notes can be saved', true);
+  check('customer history shows the booking', (await page.textContent('.modal')).includes(ref));
+  await shot(page, '07c-admin-customer');
+
   // ---------------------------------------------------------------- SMS log (mock provider)
   await page.goto(BASE + '/admin/inbox');
   await page.click('button:has-text("SMS log")');

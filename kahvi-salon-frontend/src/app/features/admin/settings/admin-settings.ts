@@ -8,7 +8,7 @@ import { problemMessage } from '../../../core/util/errors';
 import { DAY_NAMES, todayInSalon } from '../../../core/util/format';
 import { Alert } from '../../../shared/components/alert';
 
-type Tab = 'hours' | 'holidays' | 'booking' | 'contact' | 'sms';
+type Tab = 'hours' | 'holidays' | 'booking' | 'contact' | 'sms' | 'alerts';
 const hhmm = (t: string | null | undefined): string => (t ? t.slice(0, 5) : '');
 
 @Component({
@@ -47,6 +47,7 @@ export class AdminSettings {
     phone: ['', [Validators.required, Validators.maxLength(40)]],
     email: ['', [Validators.email, Validators.maxLength(255)]],
   });
+  protected readonly alertForm = this.fb.nonNullable.group({ enabled: true, phone: ['', Validators.maxLength(30)] });
   protected readonly smsForm = this.fb.nonNullable.group({
     enabled: true,
     reminderHours: [24, [Validators.required, Validators.min(1), Validators.max(168)]],
@@ -54,9 +55,10 @@ export class AdminSettings {
 
   constructor() {
     forkJoin({
-      h: this.api.businessHours(), hol: this.api.holidays(), b: this.api.bookingSettings(), c: this.api.contactSettings(), s: this.api.smsSettings(),
+      h: this.api.businessHours(), hol: this.api.holidays(), b: this.api.bookingSettings(), c: this.api.contactSettings(), s: this.api.smsSettings(), al: this.api.notifySettings(),
     }).subscribe({
-      next: ({ h, hol, b, c, s }) => {
+      next: ({ h, hol, b, c, s, al }) => {
+        this.alertForm.patchValue({ enabled: al.enabled, phone: al.phone });
         this.hoursForm.controls.verified.setValue(h.verified);
         (this.hoursForm.controls.days as FormArray).controls.forEach((row, i) => {
           const d = h.hours.find((x) => x.dayOfWeek === i + 1);
@@ -115,6 +117,14 @@ export class AdminSettings {
   protected saveContact(): void {
     if (this.contactForm.invalid) { this.contactForm.markAllAsTouched(); return; }
     this.api.saveContactSettings(this.contactForm.getRawValue()).subscribe({ next: () => this.ok('Contact details saved.'), error: (e: unknown) => this.fail(e) });
+  }
+
+  protected saveAlerts(): void {
+    if (this.alertForm.invalid) { this.alertForm.markAllAsTouched(); return; }
+    this.api.saveNotifySettings(this.alertForm.getRawValue()).subscribe({
+      next: (r) => { this.alertForm.patchValue({ enabled: r.enabled, phone: r.phone }); this.ok('Alert settings saved.'); },
+      error: (e: unknown) => this.fail(e),
+    });
   }
 
   protected saveSms(): void {

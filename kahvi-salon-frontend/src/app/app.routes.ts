@@ -18,6 +18,7 @@ export const routes: Routes = [
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
       { path: 'dashboard', title: 'Dashboard | Admin', loadComponent: () => import('./features/admin/dashboard/admin-dashboard').then((m) => m.AdminDashboard) },
       { path: 'appointments', title: 'Appointments | Admin', loadComponent: () => import('./features/admin/appointments/admin-appointments').then((m) => m.AdminAppointments) },
+      { path: 'customers', title: 'Customers | Admin', loadComponent: () => import('./features/admin/customers/admin-customers').then((m) => m.AdminCustomers) },
       { path: 'services', title: 'Services | Admin', loadComponent: () => import('./features/admin/services/admin-services').then((m) => m.AdminServices) },
       { path: 'staff', title: 'Staff | Admin', loadComponent: () => import('./features/admin/staff/admin-staff').then((m) => m.AdminStaff) },
       { path: 'gallery', title: 'Gallery | Admin', loadComponent: () => import('./features/admin/gallery/admin-gallery').then((m) => m.AdminGallery) },

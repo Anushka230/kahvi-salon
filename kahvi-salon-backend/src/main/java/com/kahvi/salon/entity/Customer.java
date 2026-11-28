@@ -22,6 +22,7 @@ public class Customer {
     @Column(name = "full_name", nullable = false) private String fullName;
     @Column(nullable = false) private String email;
     @Column(nullable = false) private String phone;
+    @Column(length = 2000) private String notes;
     @Column(name = "sms_consent", nullable = false) private boolean smsConsent;
     @Column(name = "sms_consent_at") private Instant smsConsentAt;
     @CreationTimestamp @Column(name = "created_at", updatable = false) private Instant createdAt;

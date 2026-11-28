@@ -6,7 +6,7 @@ import org.springframework.data.repository.query.Param;
 import java.time.*;
 import java.util.*;
 
-public interface CustomerRepository extends JpaRepository<Customer, UUID> {
+public interface CustomerRepository extends JpaRepository<Customer, UUID>, JpaSpecificationExecutor<Customer> {
 
     Optional<Customer> findByPhone(String phone);
 }

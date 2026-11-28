@@ -46,3 +46,13 @@ table.data tbody tr:hover { background: #fdfaf5; }
 .admin-tabs button.is-active { color: var(--brown); border-bottom-color: var(--champagne-dark); }
 .panel { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.6rem; margin-bottom: 1.5rem; }
 .panel h2 { font-size: 1.7rem; }
+
+.bell { position: relative; margin: 0 .3rem .8rem; }
+.bell__btn { width: 100%; display: flex; align-items: center; gap: .5rem; background: rgba(255,255,255,.08); color: #fff; border: 1px solid rgba(255,255,255,.18); border-radius: var(--radius); padding: .6rem .8rem; cursor: pointer; font: inherit; font-size: .92rem; }
+.bell__btn:hover { background: rgba(255,255,255,.14); }
+.bell__badge { margin-left: auto; background: #d64545; color: #fff; border-radius: 999px; min-width: 22px; height: 22px; padding: 0 .35rem; display: inline-grid; place-items: center; font-size: .75rem; font-weight: 600; }
+.bell__panel { position: fixed; left: 262px; bottom: 5.5rem; width: min(380px, calc(100vw - 2rem)); max-height: 70vh; overflow-y: auto; background: var(--white); color: var(--brown); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-lg); z-index: 450; }
+@media (max-width: 900px) { .bell__panel { left: 1rem; right: 1rem; bottom: auto; top: 4.5rem; width: auto; } }
+.bell__item { display: flex; flex-direction: column; gap: .2rem; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); padding: .8rem 1rem; cursor: pointer; font: inherit; font-size: .88rem; color: inherit; }
+.bell__item:hover { background: #faf6f0; }
+.bell__item.is-unread { background: #fdf5e6; font-weight: 500; }
