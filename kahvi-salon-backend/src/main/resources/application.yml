@@ -47,6 +47,8 @@ app:
     full-name: ${ADMIN_BOOTSTRAP_NAME:}
   rate-limit:
     enabled: true
+  cron:
+    secret: ${CRON_SECRET:}
 
 # Empty values => MockSmsService is used. Set all of account-sid, auth-token and a sender to enable Twilio.
 twilio:

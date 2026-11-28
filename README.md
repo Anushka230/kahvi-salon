@@ -173,3 +173,11 @@ Swagger UI is enabled in all profiles; to hide it in production set `SPRINGDOC_A
 - One working window per weekday per stylist (use breaks for split shifts).
 - Customer self-service is lookup + cancel; rescheduling is done by the salon (admin) and the customer is notified by SMS.
 - No online payments: payments are recorded manually by the admin at completion.
+
+## Current production setup (Vercel + Neon)
+- **Frontend:** Vercel project `kahvi-salon` (`kahvi-salon-frontend`), built with `API_URL` pointing at the backend.
+- **Backend:** Vercel project `kahvi-salon-api` (`kahvi-salon-backend`), deployed from its `Dockerfile` with Vercel's **Container runtime (beta)**. All settings are encrypted Vercel environment variables (see `kahvi-salon-backend/.env.example`).
+- **Database:** Neon PostgreSQL. Use the **direct** host (no `-pooler`) with `DB_SSLMODE=require`; Flyway needs session-level locks.
+- Deploy with the CLI: `vercel deploy --prod` inside each folder (frontend needs `--build-env API_URL=https://<backend>/api`).
+- **Reminders:** serverless instances sleep, so `vercel.json` registers a cron that calls `GET /api/internal/cron/sms` (secured by `CRON_SECRET`; Vercel sends it automatically). On the Hobby plan Vercel cron runs at most once a day; on Pro, change the schedule in `kahvi-salon-backend/vercel.json` to e.g. `*/15 * * * *`.
+- **Limits of this setup:** the container filesystem is ephemeral (`/tmp`), so photos uploaded in the admin do not persist (bundled service/gallery photos do); cold starts take several seconds; rate limiting is per instance. For uploads, use object storage (e.g. Vercel Blob, S3) before relying on the upload feature.

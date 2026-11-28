@@ -8,6 +8,8 @@ app:
     enabled: false
   rate-limit:
     enabled: false
+  cron:
+    secret: test-cron-secret
   jwt:
     secret: test-secret-test-secret-test-secret-0123456789
   admin-bootstrap:

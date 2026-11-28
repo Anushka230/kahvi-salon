@@ -17,6 +17,10 @@ public final class AppProperties {
     @ConfigurationProperties(prefix = "app.rate-limit")
     public record RateLimit(boolean enabled) { }
 
+    /** Shared secret for the cron endpoint (Vercel Cron sends it as "Authorization: Bearer <secret>"). Empty = endpoint disabled. */
+    @ConfigurationProperties(prefix = "app.cron")
+    public record Cron(String secret) { }
+
     @ConfigurationProperties(prefix = "twilio")
     public record Twilio(String accountSid, String authToken, String fromNumber, String messagingServiceSid) {
         public boolean configured() {
