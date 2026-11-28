@@ -1,0 +1,51 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+
+import { environment } from '../../../environments/environment';
+import {
+  Availability, AppointmentView, BookingRequest, BusinessHours, Category, ContactRequest, GalleryCategory, GalleryPhoto,
+  Holiday, PublicSettings, ServiceItem, StaffMember,
+} from '../models/api.models';
+
+/** All public (unauthenticated) endpoints. Components never build URLs themselves. */
+@Injectable({ providedIn: 'root' })
+export class PublicApi {
+  private readonly http = inject(HttpClient);
+  private readonly base = environment.apiUrl;
+
+  services(): Observable<ServiceItem[]> { return this.http.get<ServiceItem[]>(this.base + '/services'); }
+  categories(): Observable<Category[]> { return this.http.get<Category[]>(this.base + '/service-categories'); }
+  staff(): Observable<StaffMember[]> { return this.http.get<StaffMember[]>(this.base + '/staff'); }
+
+  gallery(category?: GalleryCategory): Observable<GalleryPhoto[]> {
+    let params = new HttpParams();
+    if (category) params = params.set('category', category);
+    return this.http.get<GalleryPhoto[]>(this.base + '/gallery', { params });
+  }
+
+  settings(): Observable<PublicSettings> { return this.http.get<PublicSettings>(this.base + '/settings/public'); }
+  businessHours(): Observable<BusinessHours> { return this.http.get<BusinessHours>(this.base + '/settings/business-hours'); }
+  holidays(): Observable<Holiday[]> { return this.http.get<Holiday[]>(this.base + '/settings/holidays'); }
+
+  availability(serviceId: string, staffId: string | null, date: string): Observable<Availability> {
+    let params = new HttpParams().set('serviceId', serviceId).set('date', date);
+    if (staffId) params = params.set('staffId', staffId);
+    return this.http.get<Availability>(this.base + '/appointments/availability', { params });
+  }
+
+  book(req: BookingRequest): Observable<AppointmentView> {
+    return this.http.post<AppointmentView>(this.base + '/appointments', req);
+  }
+
+  lookup(reference: string, phone: string): Observable<AppointmentView> {
+    const params = new HttpParams().set('phone', phone);
+    return this.http.get<AppointmentView>(this.base + '/appointments/' + encodeURIComponent(reference), { params });
+  }
+
+  cancel(reference: string, phone: string, reason: string | null): Observable<AppointmentView> {
+    return this.http.post<AppointmentView>(this.base + '/appointments/' + encodeURIComponent(reference) + '/cancel', { phone, reason });
+  }
+
+  sendContact(req: ContactRequest): Observable<void> { return this.http.post<void>(this.base + '/contact', req); }
+}

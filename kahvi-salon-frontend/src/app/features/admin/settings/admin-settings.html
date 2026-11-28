@@ -1,0 +1,90 @@
+<h1>Settings</h1>
+<div class="admin-tabs" role="tablist">
+  <button type="button" role="tab" [class.is-active]="tab() === 'hours'" (click)="tab.set('hours')">Opening hours</button>
+  <button type="button" role="tab" [class.is-active]="tab() === 'holidays'" (click)="tab.set('holidays')">Holidays</button>
+  <button type="button" role="tab" [class.is-active]="tab() === 'booking'" (click)="tab.set('booking')">Booking rules</button>
+  <button type="button" role="tab" [class.is-active]="tab() === 'contact'" (click)="tab.set('contact')">Contact details</button>
+  <button type="button" role="tab" [class.is-active]="tab() === 'sms'" (click)="tab.set('sms')">SMS</button>
+</div>
+<app-alert [message]="error()" />
+<app-alert kind="success" [message]="notice()" />
+
+@switch (tab()) {
+  @case ('hours') {
+    <div class="panel">
+      <h2>Opening hours</h2>
+      <p class="muted">Customers can only book inside these hours. Tick <em>Closed</em> for days off.</p>
+      <form [formGroup]="hoursForm" (ngSubmit)="saveHours()">
+        <div class="weekly-grid" formArrayName="days">
+          @for (d of days; track d; let i = $index) {
+            <ng-container [formGroupName]="i">
+              <label class="day"><input type="checkbox" formControlName="closed"> {{ d }} closed</label>
+              <input type="time" formControlName="open" [attr.aria-label]="d + ' opens'">
+              <input type="time" formControlName="close" [attr.aria-label]="d + ' closes'">
+            </ng-container>
+          }
+        </div>
+        <label class="checkbox mt-2"><input type="checkbox" formControlName="verified"><span>These hours have been verified with the business (removes the "provisional" notice on the website)</span></label>
+        <button class="btn btn--primary btn--sm" type="submit">Save hours</button>
+      </form>
+    </div>
+  }
+  @case ('holidays') {
+    <div class="panel">
+      <h2>Holidays &amp; closures</h2>
+      <p class="muted">Dates here are closed for online booking.</p>
+      <form class="toolbar" [formGroup]="holidayForm" (ngSubmit)="addHoliday()">
+        <div class="field"><label for="h-date">Date</label><input id="h-date" type="date" formControlName="date" [min]="today"></div>
+        <div class="field"><label for="h-name">Name</label><input id="h-name" type="text" formControlName="name" placeholder="e.g. Thanksgiving"></div>
+        <button class="btn btn--dark btn--sm" type="submit">Add</button>
+      </form>
+      <div class="table-wrap"><table class="data"><thead><tr><th>Date</th><th>Name</th><th></th></tr></thead><tbody>
+        @for (h of holidays(); track h.id) { <tr><td>{{ h.date }}</td><td>{{ h.name }}</td><td><button class="btn btn--danger btn--sm" type="button" (click)="removeHoliday(h)">Remove</button></td></tr> }
+        @empty { <tr><td colspan="3" class="center muted">No holidays set.</td></tr> }
+      </tbody></table></div>
+    </div>
+  }
+  @case ('booking') {
+    <div class="panel">
+      <h2>Booking rules</h2>
+      <form [formGroup]="bookingForm" (ngSubmit)="saveBooking()">
+        <div class="form-grid">
+          <div class="field"><label for="b1">How far ahead can customers book (days)</label><input id="b1" type="number" formControlName="maxAdvanceDays"></div>
+          <div class="field"><label for="b2">Minimum notice (hours)</label><input id="b2" type="number" formControlName="minNoticeHours"></div>
+          <div class="field"><label for="b3">Buffer between appointments (minutes)</label><input id="b3" type="number" formControlName="bufferMinutes"></div>
+          <div class="field"><label for="b4">Time slot interval (minutes)</label><input id="b4" type="number" formControlName="slotIntervalMinutes"></div>
+          <div class="field"><label for="b5">Customers may cancel online until (hours before)</label><input id="b5" type="number" formControlName="cancellationMinHoursBefore"></div>
+          <div class="field full"><label for="b6">Cancellation policy text (shown during booking)</label><textarea id="b6" formControlName="cancellationPolicyText"></textarea></div>
+        </div>
+        <button class="btn btn--primary btn--sm" type="submit" [disabled]="bookingForm.invalid">Save booking rules</button>
+      </form>
+    </div>
+  }
+  @case ('contact') {
+    <div class="panel">
+      <h2>Contact details</h2>
+      <form [formGroup]="contactForm" (ngSubmit)="saveContact()">
+        <div class="form-grid">
+          <div class="field"><label for="c1">Salon name</label><input id="c1" type="text" formControlName="name"></div>
+          <div class="field"><label for="c2">Phone</label><input id="c2" type="text" formControlName="phone"></div>
+          <div class="field full"><label for="c3">Address</label><input id="c3" type="text" formControlName="address"></div>
+          <div class="field full"><label for="c4">Email (optional)</label><input id="c4" type="email" formControlName="email"></div>
+        </div>
+        <button class="btn btn--primary btn--sm" type="submit" [disabled]="contactForm.invalid">Save contact details</button>
+      </form>
+    </div>
+  }
+  @case ('sms') {
+    <div class="panel">
+      <h2>SMS notifications</h2>
+      <p>Active provider: <strong>{{ provider() || '…' }}</strong>
+        @if (provider() === 'MOCK') { <span class="muted"> (messages are logged only, not delivered. Set the Twilio environment variables on the server to send real SMS; see the README.)</span> }</p>
+      <p class="muted" style="font-size:.85rem">Twilio credentials are server environment variables and are never shown or stored here. SMS is only sent to customers who ticked the consent box when booking.</p>
+      <form [formGroup]="smsForm" (ngSubmit)="saveSms()">
+        <label class="checkbox"><input type="checkbox" formControlName="enabled"><span>Send SMS notifications (booking, confirmation, changes, reminders)</span></label>
+        <div class="field" style="max-width:260px"><label for="r1">Reminder (hours before appointment)</label><input id="r1" type="number" formControlName="reminderHours"></div>
+        <button class="btn btn--primary btn--sm" type="submit" [disabled]="smsForm.invalid">Save SMS settings</button>
+      </form>
+    </div>
+  }
+}

@@ -1,0 +1,38 @@
+package com.kahvi.salon.repository;
+
+import com.kahvi.salon.entity.*;
+import org.springframework.data.jpa.repository.*;
+import org.springframework.data.repository.query.Param;
+import java.time.*;
+import java.util.*;
+
+public interface AppointmentRepository extends JpaRepository<Appointment, UUID>, JpaSpecificationExecutor<Appointment> {
+
+    
+    @EntityGraph(attributePaths = {"customer", "service", "staff"})
+    org.springframework.data.domain.Page<Appointment> findAll(
+            org.springframework.data.jpa.domain.Specification<Appointment> spec,
+            org.springframework.data.domain.Pageable pageable);
+
+    Optional<Appointment> findByReferenceNumber(String referenceNumber);
+    boolean existsByReferenceNumber(String referenceNumber);
+    boolean existsByServiceId(UUID serviceId);
+    boolean existsByStaffId(UUID staffId);
+
+    /** Active appointments of a stylist whose blocked window overlaps [from, to). */
+    @Query("""
+        select a from Appointment a
+        where a.staff.id = :staffId and a.status in ('PENDING','CONFIRMED')
+          and a.startAt < :to and a.blockedUntil > :from
+        order by a.startAt""")
+    List<Appointment> findActiveOverlapping(@Param("staffId") UUID staffId, @Param("from") Instant from, @Param("to") Instant to);
+
+    long countByStatus(AppointmentStatus status);
+    long countByStartAtGreaterThanEqualAndStartAtLessThan(Instant from, Instant to);
+    long countByStatusInAndStartAtGreaterThanEqual(Collection<AppointmentStatus> statuses, Instant from);
+
+    @Query("""
+        select a from Appointment a
+        where a.status = 'CONFIRMED' and a.startAt > :from and a.startAt <= :to""")
+    List<Appointment> findConfirmedStartingBetween(@Param("from") Instant from, @Param("to") Instant to);
+}

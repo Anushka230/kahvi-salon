@@ -1,0 +1,17 @@
+spring:
+  datasource:
+    url: ${TEST_DB_URL:jdbc:postgresql://localhost:5432/kahvi_salon_test}
+    username: ${TEST_DB_USERNAME:kahvi}
+    password: ${TEST_DB_PASSWORD:kahvi_dev_password}
+app:
+  scheduling:
+    enabled: false
+  rate-limit:
+    enabled: false
+  jwt:
+    secret: test-secret-test-secret-test-secret-0123456789
+  admin-bootstrap:
+    email: it-admin@kahvi.test
+    password: Integration-Test-Pass-1
+  upload:
+    dir: target/test-uploads

@@ -1,0 +1,136 @@
+<app-page-hero eyebrow="Reservations" title="Book an Appointment" subtitle="Four quick steps. Times shown are live availability, in salon time (Chicago)." />
+
+<section class="section">
+  <div class="container">
+    <ol class="stepper" aria-label="Booking progress" style="list-style:none;padding:0">
+      @for (label of steps; track label; let i = $index) {
+        <li class="stepper__step" [class.is-active]="step() === i + 1" [class.is-done]="step() > i + 1" [attr.aria-current]="step() === i + 1 ? 'step' : null">
+          <span class="stepper__num">{{ step() > i + 1 ? '&#10003;' : i + 1 }}</span>
+          <span class="stepper__label">{{ label }}</span>
+        </li>
+      }
+    </ol>
+
+    @if (catalog(); as c) {
+      @if (c.status === 'loading') { <div class="spinner" role="status" aria-label="Loading"></div> }
+      @if (c.status === 'error') { <app-alert [message]="c.message" /> }
+      @if (c.status === 'ready') {
+        <div class="booking-layout">
+          <div>
+            <app-alert [message]="error()" />
+
+            @switch (step()) {
+              @case (1) {
+                <h2>Choose a service</h2>
+                @for (g of grouped(c.data.categories, c.data.services); track g.category.id) {
+                  <span class="cat-label">{{ g.category.name }}</span>
+                  <div class="option-grid">
+                    @for (s of g.services; track s.id) {
+                      <button type="button" class="option-card" [class.is-selected]="selectedService()?.id === s.id" [attr.aria-pressed]="selectedService()?.id === s.id" (click)="chooseService(s)">
+                        <strong>{{ s.name }}</strong>
+                        <small>{{ duration(s.durationMinutes) }}</small>
+                        <app-price [value]="s.price" />
+                      </button>
+                    }
+                  </div>
+                } @empty { <p class="empty">No services are available for booking right now. Please call the salon.</p> }
+              }
+              @case (2) {
+                <h2>Choose a stylist</h2>
+                <div class="option-grid">
+                  <button type="button" class="option-card" [class.is-selected]="selectedStaffId() === null" [attr.aria-pressed]="selectedStaffId() === null" (click)="chooseStaff(null)">
+                    <strong>Any available stylist</strong>
+                    <small>We will assign whoever is free at your chosen time.</small>
+                  </button>
+                  @for (m of c.data.staff; track m.id) {
+                    <button type="button" class="option-card" [class.is-selected]="selectedStaffId() === m.id" [attr.aria-pressed]="selectedStaffId() === m.id" (click)="chooseStaff(m.id)">
+                      <strong>{{ m.fullName }}</strong>
+                      @if (m.specialization) { <small>{{ m.specialization }}</small> }
+                    </button>
+                  }
+                </div>
+              }
+              @case (3) {
+                <h2>Pick a date and time</h2>
+                <div class="date-slots">
+                  <app-calendar [selected]="selectedDate()" [today]="today()" [minDate]="today()" [maxDate]="maxDate()" [closedWeekdays]="closedWeekdays()" [holidays]="holidayDates()" (picked)="pickDate($event)" />
+                  <div aria-live="polite">
+                    @if (!selectedDate()) { <p class="muted">Select a date to see available times.</p> }
+                    @else {
+                      <h3>{{ pickedDayLabel() }}</h3>
+                      @if (slotsLoading()) { <div class="spinner" role="status" aria-label="Loading times"></div> }
+                      @else if (slots().length) {
+                        <div class="slots" role="group" aria-label="Available times">
+                          @for (s of slots(); track s.startsAt) {
+                            <button type="button" class="slot" [class.is-selected]="selectedSlot()?.startsAt === s.startsAt" [attr.aria-pressed]="selectedSlot()?.startsAt === s.startsAt" (click)="selectedSlot.set(s)">{{ s.label }}</button>
+                          }
+                        </div>
+                      } @else { <p class="empty">{{ slotsMessage() }}</p> }
+                    }
+                  </div>
+                </div>
+              }
+              @case (4) {
+                <h2>Your details</h2>
+                <form [formGroup]="form" (ngSubmit)="submit()" novalidate id="booking-form">
+                  <div class="form-grid">
+                    <div class="field full">
+                      <label for="b-name">Full name <span class="req" aria-hidden="true">*</span></label>
+                      <input id="b-name" type="text" formControlName="fullName" autocomplete="name" [class.invalid]="form.controls.fullName.invalid && form.controls.fullName.touched">
+                      <app-field-error [control]="form.controls.fullName" />
+                    </div>
+                    <div class="field">
+                      <label for="b-email">Email <span class="req" aria-hidden="true">*</span></label>
+                      <input id="b-email" type="email" formControlName="email" autocomplete="email" [class.invalid]="form.controls.email.invalid && form.controls.email.touched">
+                      <app-field-error [control]="form.controls.email" />
+                    </div>
+                    <div class="field">
+                      <label for="b-phone">Mobile number <span class="req" aria-hidden="true">*</span></label>
+                      <input id="b-phone" type="tel" formControlName="phone" autocomplete="tel" placeholder="(630) 555-0142" [class.invalid]="form.controls.phone.invalid && form.controls.phone.touched">
+                      <app-field-error [control]="form.controls.phone" />
+                    </div>
+                    <div class="field full">
+                      <label for="b-notes">Special requests (optional)</label>
+                      <textarea id="b-notes" formControlName="specialRequests" placeholder="Anything we should know before your visit?"></textarea>
+                      <app-field-error [control]="form.controls.specialRequests" />
+                    </div>
+                  </div>
+                  <label class="checkbox">
+                    <input type="checkbox" formControlName="smsConsent" id="b-sms">
+                    <span>Yes, text me about my appointment. I agree to receive SMS messages from Kahvi Hair Salon (booking, confirmation, changes and a reminder the day before). Message frequency varies. Message and data rates may apply. Reply STOP to opt out. Consent is not a condition of booking.</span>
+                  </label>
+                  <p class="muted" style="font-size:.85rem">{{ store.settings()?.booking?.cancellationPolicyText }}</p>
+                </form>
+              }
+            }
+
+            <div class="wizard-nav">
+              @if (step() > 1) { <button type="button" class="btn btn--outline" (click)="back()">Back</button> } @else { <span></span> }
+              @if (step() < 4) {
+                <button type="button" class="btn btn--dark" [disabled]="!canNext()" (click)="next()">Continue</button>
+              } @else {
+                <button type="submit" form="booking-form" class="btn btn--primary" [disabled]="submitting()">
+                  @if (submitting()) { <span class="spinner spinner--inline"></span> } Confirm booking
+                </button>
+              }
+            </div>
+          </div>
+
+          <aside class="summary" aria-label="Booking summary">
+            <h3>Your booking</h3>
+            <div class="summary__row"><span>Service</span><span>{{ selectedService()?.name || '—' }}</span></div>
+            @if (selectedService(); as s) {
+              <div class="summary__row"><span>Duration</span><span>{{ duration(s.durationMinutes) }}</span></div>
+              <div class="summary__row"><span>Estimated price</span><span><app-price [value]="s.price" /></span></div>
+            }
+            <div class="summary__row"><span>Stylist</span><span>{{ staffName() }}</span></div>
+            <div class="summary__row"><span>Date</span><span>{{ dateLabel() || '—' }}</span></div>
+            <div class="summary__row"><span>Time</span><span>{{ timeLabel() || '—' }}</span></div>
+            <p class="muted mt-1" style="font-size:.8rem">Not confirmed until the salon approves your request. You will get a reference number right away.</p>
+            <p style="font-size:.85rem"><a routerLink="/appointment/lookup">Already booked? Find my appointment</a></p>
+          </aside>
+        </div>
+      }
+    }
+  </div>
+</section>

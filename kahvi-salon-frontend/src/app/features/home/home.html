@@ -1,0 +1,105 @@
+<section class="hero">
+  <div class="container">
+    <div class="hero__inner fade-in">
+      <span class="eyebrow">Kahvi Hair Salon &middot; Bolingbrook, Illinois</span>
+      <h1>Your Hair, Your Style, Your Confidence.</h1>
+      <p>Kahvi Hair Salon is a place to feel looked after. Whether you are here for a fresh cut, new color or a special occasion style, we take the time to get it right for you.</p>
+      <div class="hero__actions">
+        <a class="btn btn--primary" routerLink="/book">Book Appointment</a>
+        <a class="btn btn--light" routerLink="/services">Explore Services</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section__head">
+      <span class="eyebrow">What we do</span>
+      <h2>Featured Services</h2>
+      <p class="lead">Haircuts, color, treatments and styling, tailored to you.</p>
+    </div>
+    @if (services(); as s) {
+      @if (s.status === 'loading') { <div class="spinner" role="status" aria-label="Loading services"></div> }
+      @if (s.status === 'error') { <div class="alert alert--error" role="alert">{{ s.message }}</div> }
+      @if (s.status === 'ready') {
+        <div class="grid grid--3">
+          @for (svc of s.data.slice(0, 6); track svc.id) { <app-service-card [service]="svc" /> }
+        </div>
+      }
+    }
+    <p class="center mt-3"><a class="btn btn--outline" routerLink="/services">View all services</a></p>
+  </div>
+</section>
+
+<section class="section section--cream">
+  <div class="container">
+    <div class="section__head">
+      <span class="eyebrow">Why Kahvi</span>
+      <h2>Why Choose Us</h2>
+    </div>
+    <div class="grid grid--4">
+      @for (f of features; track f.title) {
+        <div class="feature">
+          <div class="feature__icon" aria-hidden="true">{{ f.icon }}</div>
+          <h3>{{ f.title }}</h3>
+          <p>{{ f.text }}</p>
+        </div>
+      }
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section__head">
+      <span class="eyebrow">Our work</span>
+      <h2>Gallery</h2>
+    </div>
+    <div class="gallery-preview">
+      @for (photo of previewTiles(); track $index) {
+        <div class="tile"><app-media [src]="photo?.imageUrl" [alt]="photo?.title || 'Salon photo'" label="K" /></div>
+      }
+    </div>
+    <p class="center mt-3"><a class="btn btn--outline" routerLink="/gallery">View gallery</a></p>
+  </div>
+</section>
+
+<section class="section section--cream reviews">
+  <div class="container">
+    <div class="section__head">
+      <span class="eyebrow">Kind words</span>
+      <h2>Customer Reviews</h2>
+      <p class="lead">We will share verified customer reviews here.</p>
+    </div>
+    <div class="grid grid--3">
+      @for (r of reviewPlaceholders; track r) {
+        <figure class="review" style="margin:0">
+          <div class="review__mark" aria-hidden="true">&ldquo;</div>
+          <p class="muted">Placeholder: a real, verified customer review will appear here.</p>
+          <span class="review__tag">Placeholder - not a real review</span>
+        </figure>
+      }
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container info-split">
+    <div>
+      <span class="eyebrow">Visit us</span>
+      <h2>Find the Salon</h2>
+      <address style="font-style:normal" class="mt-1">
+        <p><strong>{{ store.contact().name }}</strong><br>{{ store.contact().address }}</p>
+        <p><a [href]="store.phoneHref()">{{ store.contact().phone }}</a></p>
+      </address>
+      <h3 class="mt-2">Opening hours</h3>
+      <app-hours-list />
+      <div class="row mt-2">
+        <a class="btn btn--primary" routerLink="/book">Book Appointment</a>
+        <a class="btn btn--outline" [href]="store.mapsLinkUrl()" target="_blank" rel="noopener">Get directions</a>
+      </div>
+    </div>
+    <iframe class="map-frame" title="Map showing the location of Kahvi Hair Salon" loading="lazy" referrerpolicy="no-referrer-when-downgrade" [src]="store.mapEmbed()"></iframe>
+  </div>
+</section>

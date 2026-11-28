@@ -1,0 +1,175 @@
+# Kahvi Hair Salon Inc. — Website, Booking & Admin
+
+Full-stack application for **Kahvi Hair Salon Inc.** (518 W Boughton Rd, Bolingbrook, IL · +1 (630) 759-3950):
+public website, dynamic online booking, SMS notifications and a secure admin dashboard.
+
+| Layer | Tech |
+|---|---|
+| Frontend (`kahvi-salon-frontend`) | Angular 20 (standalone components, lazy routes, signals, Reactive Forms, RxJS, functional guards/interceptors), TypeScript, SCSS |
+| Backend (`kahvi-salon-backend`) | Java 21, Spring Boot 3.5, Spring Web / Data JPA / Security, JWT (jjwt), Bean Validation, Flyway, springdoc-openapi, Twilio SDK |
+| Database | PostgreSQL 16 (Flyway migrations, UUID keys, `btree_gist` exclusion constraint) |
+
+Two independent apps that talk only over REST. All business times use **America/Chicago** (DST-safe); instants are stored as UTC `timestamptz`.
+
+## Status: what is verified and what is not
+
+| Area | Status |
+|---|---|
+| Backend: 55 automated tests (unit, Mockito, PostgreSQL integration, concurrency) | ✅ passing |
+| Frontend: 37 Karma/Jasmine tests | ✅ passing |
+| Browser E2E (Playwright → Angular → Spring → PostgreSQL): browse, book, confirmation, secure lookup, admin login, confirm, SMS log | ✅ 24/24 passing |
+| Production build (`ng build`, `mvn package`), prod profile boot, Swagger | ✅ verified |
+| Real SMS through Twilio | ⚠️ **not tested** (no credentials). Mock provider is tested; Twilio code is written but unexercised. |
+| Docker / Docker Compose / Testcontainers | ⚠️ **written but not run** (Docker could not start on the dev machine: WSL not installed). Integration tests ran against a local PostgreSQL instead. |
+| Deployment to Vercel / Render / managed Postgres | ⚠️ **not performed.** Config is provided; follow *Deployment* below. |
+
+## Content that must come from the business (nothing was invented)
+
+- **Opening hours** are seeded as *provisional* (Mon/Tue/Thu/Fri 10–8, Sat 9–5, Wed & Sun closed). The site shows a "provisional" note until the owner ticks *verified* in **Admin → Settings → Opening hours**.
+- **Prices** are empty → the site shows **"Contact salon for pricing"**. Set prices in **Admin → Services**.
+- **Durations** are starting defaults (e.g. 30 min men's cut, 3 h balayage) and are needed for scheduling — review them.
+- **Stylists:** none are seeded in production. Add real staff + working hours in **Admin → Staff**. (The `dev` profile creates one clearly-labelled "Demo Stylist (placeholder)" so the flow can be demonstrated.)
+- **Reviews** on the home page are clearly marked placeholders. Replace with verified reviews.
+- **Photos:** no licensed photography is bundled. Cards show monogram placeholders. Upload service/gallery photos in the admin, and drop a hero photo at `kahvi-salon-frontend/public/images/hero.jpg` (it is picked up automatically; a gradient shows without it).
+- **Waxing** is not listed (only add it in Admin → Services once the salon confirms it).
+- **About page** copy is deliberately generic; no history/qualifications were invented.
+
+## Project layout
+
+```
+kahvi-salon/
+├─ kahvi-salon-backend/            Spring Boot API
+│  ├─ src/main/java/com/kahvi/salon/
+│  │  ├─ config/  controller/  service/ (+impl/)  repository/  entity/  dto/
+│  │  ├─ mapper/  security/  exception/  scheduler/  sms/  validation/
+│  ├─ src/main/resources/{application*.yml, db/migration/V1__baseline.sql, V2__core_schema.sql}
+│  ├─ src/test/java/...            unit + integration tests
+│  ├─ Dockerfile  .env.example
+├─ kahvi-salon-frontend/           Angular app
+│  ├─ src/app/{core, shared, features/{home,about,services,gallery,contact,booking,admin}}
+│  ├─ e2e/booking.e2e.mjs          Playwright end-to-end test
+│  ├─ Dockerfile nginx.conf vercel.json netlify.toml .env.example
+├─ docker-compose.yml  .env.example  README.md
+```
+
+## Key design decisions
+
+- **Double-booking prevention, three layers:** (1) bookings take a row lock (`SELECT … FOR UPDATE`) on the stylist, (2) the exact slot is **re-validated server-side** against live hours/breaks/holidays/appointments inside that lock, (3) a PostgreSQL **exclusion constraint** (`appointments_no_overlap`, `tstzrange` + `btree_gist`) rejects overlapping active appointments even if app logic is bypassed. Tested with 16 simultaneous requests for one slot → exactly 1 succeeds, 15 get HTTP 409; and "any stylist" with two stylists → exactly 2 succeed.
+- **Availability is never hard-coded in Angular.** `GET /api/appointments/availability` computes slots from business hours ∩ stylist hours − breaks − existing bookings (+ buffer), minimum notice, advance limit, holidays. The calendar in the UI only greys out days that can never be bookable; real times always come from the API.
+- **Server is the authority** for price, duration, status and roles. The booking request contains no price/duration/status; extra fields are ignored (tested). Appointments snapshot the price at booking time.
+- **Customer lookup** requires **reference number + booking phone**; mismatches return a generic 404 and the response omits email/phone.
+- **Revenue** on the dashboard counts only payments an admin explicitly records when completing an appointment — never estimated from prices.
+- **SMS:** `SmsService` interface → `MockSmsService` (default) / `TwilioSmsService`. Messages are sent *after* the DB transaction commits, only to customers who ticked consent, logged in `sms_logs` with a unique `dedupe_key` (no duplicates), retried with backoff (3 attempts, retryable errors only). A scheduler sends reminders ~24 h ahead (configurable); bookings made inside the window skip the reminder.
+- **Auth:** BCrypt (cost 12), stateless JWT, role re-checked from the database on every request, per-IP rate limits on login / booking / lookup / cancel / contact, CORS locked to configured origins, parameterised queries only, no stack traces in responses, uploads validated by file signature.
+- **Deviation from the brief:** the UI uses hand-written SCSS (design tokens in `src/styles/`) rather than Angular Material or Tailwind, to keep the premium look fully custom and the bundle small (≈93 kB gzipped initial).
+
+## Local setup
+
+### Prerequisites
+JDK 21, Maven 3.9+, Node 22 (Angular 20 needs ≥ 20.19), PostgreSQL 16 (or Docker).
+
+### 1. Database
+```sql
+CREATE ROLE kahvi LOGIN PASSWORD 'choose-a-password';
+CREATE DATABASE kahvi_salon OWNER kahvi;
+```
+Flyway creates the schema on first start (never Hibernate; `ddl-auto: validate`).
+
+### 2. Backend
+```bash
+cd kahvi-salon-backend
+export DB_PASSWORD=choose-a-password
+export ADMIN_BOOTSTRAP_EMAIL=owner@example.com            # first start only
+export ADMIN_BOOTSTRAP_PASSWORD='a-strong-12+char-pass'   # no default exists anywhere
+mvn spring-boot:run                                       # dev profile: mock SMS + demo stylist
+```
+API: <http://localhost:8080> · Swagger UI: <http://localhost:8080/swagger-ui.html> · OpenAPI JSON: `/v3/api-docs`.
+(Windows PowerShell: `$env:DB_PASSWORD="..."` etc.)
+
+### 3. Frontend
+```bash
+cd kahvi-salon-frontend
+npm install
+npm start            # http://localhost:4200 (talks to http://localhost:8080/api, see src/environments)
+```
+Admin: <http://localhost:4200/admin/login>.
+
+### 4. Or everything with Docker (untested here)
+```bash
+cp .env.example .env     # fill in secrets
+docker compose up --build
+```
+
+## First admin account
+There is no default password. On startup, **only if the users table is empty**, the backend creates an ADMIN from `ADMIN_BOOTSTRAP_EMAIL` / `ADMIN_BOOTSTRAP_PASSWORD` (≥12 chars). Remove those variables afterwards. Additional admins: `POST /api/auth/register` (ADMIN token required).
+
+## SMS: switching from mock to real Twilio
+Without credentials the app logs "[MOCK SMS]" lines and records them in the SMS log (Admin → Messages & SMS). To send real texts set **backend environment variables only** (never in Angular):
+
+```
+TWILIO_ACCOUNT_SID=ACxxxxxxxx
+TWILIO_AUTH_TOKEN=xxxxxxxx
+TWILIO_FROM_NUMBER=+1XXXXXXXXXX        # or TWILIO_MESSAGING_SERVICE_SID=MGxxxx
+```
+Restart; the log line `SMS provider: Twilio` confirms it (Admin → Settings → SMS also shows the active provider).
+
+**Compliance (US):** Twilio requires **A2P 10DLC registration** (or toll-free verification) before US business SMS is delivered reliably. The booking form collects explicit, optional consent with disclosure (purpose, frequency, rates, STOP). Twilio handles STOP/HELP automatically on registered senders. Consent is stored per appointment/customer with a timestamp, and no SMS is sent without it. Have counsel review the wording before launch.
+
+Messages: booked ("we received your request"), **confirmed** (`Hi [Name], your appointment at Kahvi Hair Salon is confirmed for [Date] at [Time]. Service: [Service]. We look forward to seeing you!`), cancelled, rescheduled, and a reminder ~24 h before.
+
+## Admin dashboard (`/admin`)
+Dashboard (totals, today, upcoming, pending, completed, cancelled, no-show, recorded revenue) · Appointments (search by name/mobile/reference; filter by date, service, stylist, status; confirm, reschedule, cancel, complete with payment, no-show, details) · Services (add/edit/deactivate/delete, categories, price, duration, description, photo) · Staff (hours per weekday, breaks, specialization, active) · Gallery (upload/edit/delete by category) · Settings (opening hours, holidays, booking advance/notice/buffer/slot interval/cancellation rules, contact details, SMS) · Messages & SMS log.
+
+## API overview
+Full interactive docs in Swagger. Highlights:
+
+| | |
+|---|---|
+| Public | `GET /api/services`, `/api/services/{id}`, `/api/staff`, `/api/gallery`, `/api/settings/{public,business-hours,holidays}`, `GET /api/appointments/availability?serviceId&staffId&date`, `POST /api/appointments`, `GET /api/appointments/{ref}?phone=`, `POST /api/appointments/{ref}/cancel`, `POST /api/contact` |
+| Auth | `POST /api/auth/login`, `POST /api/auth/register` (admin), `GET /api/auth/me` |
+| Admin (JWT, ROLE_ADMIN) | `/api/admin/services`, `/service-categories`, `/staff`, `/gallery`, `/uploads`, `/appointments` (+ `/{id}/confirm\|reschedule\|cancel\|complete\|no-show`), `/dashboard/summary`, `/settings/{business-hours,booking,contact,sms,holidays}`, `/contact-messages`, `/sms-logs` |
+
+Statuses: `PENDING → CONFIRMED → COMPLETED`, plus `CANCELLED`, `NO_SHOW`. Errors share one JSON shape (`status`, `message`, `fieldErrors`).
+
+## Testing
+```bash
+# Backend: unit + integration. Integration tests need a PostgreSQL database `kahvi_salon_test`
+# (defaults: user kahvi / password kahvi_dev_password; override with TEST_DB_URL/USERNAME/PASSWORD).
+cd kahvi-salon-backend && mvn test
+USE_TESTCONTAINERS=true mvn test        # alternative: throw-away Docker PostgreSQL (needs Docker; not run here)
+
+# Frontend unit tests
+cd kahvi-salon-frontend && npm test -- --watch=false --browsers=ChromeHeadless
+
+# End-to-end (start backend + `npm start` first; needs Chrome)
+E2E_ADMIN_EMAIL=... E2E_ADMIN_PASSWORD=... npm run e2e
+```
+
+## Deployment
+
+**Order:** database → backend → frontend (the frontend needs the backend URL; the backend needs the frontend URL for CORS).
+
+1. **Managed PostgreSQL** (Render, Railway, AWS RDS, Neon, Supabase…). Create a DB; the user must be allowed to `CREATE EXTENSION btree_gist` (trusted extension in PG 13+ for the DB owner).
+2. **Backend** (Render / Railway / AWS): deploy `kahvi-salon-backend` using its `Dockerfile` (or `mvn package` + `java -jar`). Set: `SPRING_PROFILES_ACTIVE=prod`, `DB_HOST`, `DB_PORT`, `DB_NAME` (or `SPRING_DATASOURCE_URL` with a full `jdbc:postgresql://…` URL), `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET` (32+ chars; the app refuses to start without it in prod), `CORS_ALLOWED_ORIGINS=https://your-site.vercel.app`, `PUBLIC_BASE_URL=https://your-api.example.com`, `ADMIN_BOOTSTRAP_EMAIL/PASSWORD` (first deploy only, then remove), optional Twilio variables. Mount a **persistent disk** at `UPLOAD_DIR` (default `/data/uploads` in Docker) or uploaded photos vanish on redeploy. Health check: `/actuator/health`. Run **one instance** (rate limiting and reminders are per-instance; reminders are duplicate-safe, rate limits are not shared).
+3. **Frontend** (Vercel or Netlify): project root `kahvi-salon-frontend`; set env var `API_URL=https://your-api.example.com/api`; build command `npm run build:prod` (already in `vercel.json` / `netlify.toml`), output `dist/kahvi-salon-frontend/browser`. SPA rewrites are configured so `/admin/login` and deep links work.
+4. Verify: open the site, check `/swagger-ui.html`, log in at `/admin/login`.
+
+Swagger UI is enabled in all profiles; to hide it in production set `SPRINGDOC_API_DOCS_ENABLED=false` and `SPRINGDOC_SWAGGER_UI_ENABLED=false`.
+
+## Pre-launch checklist
+- [ ] Confirm opening hours with the owner → tick *verified*
+- [ ] Add real stylists + working hours/breaks
+- [ ] Set prices (or leave "Contact salon for pricing") and review durations
+- [ ] Upload service photos, gallery photos, hero image
+- [ ] Replace review placeholders with verified reviews (or remove the section)
+- [ ] Set strong `JWT_SECRET`; remove `ADMIN_BOOTSTRAP_*` after first start
+- [ ] Twilio: register A2P 10DLC / verify sender, set env vars, send a real test booking
+- [ ] Review SMS consent wording and cancellation policy text
+- [ ] Back up the database; schedule automated backups with the DB provider
+
+## Known limitations
+- JWT is kept in `sessionStorage` (cleared when the tab closes); the backend re-validates the user and role on every call. No refresh tokens / password reset flow yet (admins can be re-created via `/api/auth/register`).
+- Rate limiting is in-memory (per instance).
+- One working window per weekday per stylist (use breaks for split shifts).
+- Customer self-service is lookup + cancel; rescheduling is done by the salon (admin) and the customer is notified by SMS.
+- No online payments: payments are recorded manually by the admin at completion.

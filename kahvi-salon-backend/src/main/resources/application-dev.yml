@@ -1,0 +1,9 @@
+# Local development only. No real secrets here: set DB_PASSWORD in your environment / .env.
+spring:
+  datasource:
+    password: ${DB_PASSWORD:kahvi_dev_password}
+app:
+  seed-demo-data: ${SEED_DEMO_DATA:true}
+logging:
+  level:
+    com.kahvi.salon: DEBUG

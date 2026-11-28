@@ -1,0 +1,42 @@
+<app-page-hero eyebrow="Our work" title="Gallery" subtitle="A look at cuts, color and styling from the salon." />
+
+<section class="section">
+  <div class="container">
+    <div class="tabs" role="tablist" aria-label="Gallery categories">
+      <button class="tab" role="tab" type="button" [class.is-active]="selected() === 'ALL'" [attr.aria-selected]="selected() === 'ALL'" (click)="selected.set('ALL')">All</button>
+      @for (c of categories; track c.value) {
+        <button class="tab" role="tab" type="button" [class.is-active]="selected() === c.value" [attr.aria-selected]="selected() === c.value" (click)="selected.set(c.value)">{{ c.label }}</button>
+      }
+    </div>
+
+    @if (state(); as s) {
+      @if (s.status === 'loading') { <div class="spinner" role="status" aria-label="Loading photos"></div> }
+      @if (s.status === 'error') { <div class="alert alert--error" role="alert">{{ s.message }}</div> }
+      @if (s.status === 'ready') {
+        @let photos = filtered(s.data);
+        @if (photos.length) {
+          <div class="gallery-grid">
+            @for (p of photos; track p.id) {
+              <figure style="margin:0"><button class="gallery-item" type="button" (click)="lightbox.set(p)" [attr.aria-label]="'Enlarge photo ' + (p.title || label(p.category))">
+                <img [src]="p.imageUrl" [alt]="p.title || label(p.category)" loading="lazy">
+                <figcaption>{{ p.title || label(p.category) }}</figcaption>
+              </button></figure>
+            }
+          </div>
+        } @else {
+          <p class="empty">Photos for this category are coming soon.</p>
+          <div class="gallery-grid mt-2" aria-hidden="true">
+            @for (i of placeholders; track i) { <div class="gallery-item" style="cursor:default"><div class="ph">K</div></div> }
+          </div>
+        }
+      }
+    }
+  </div>
+</section>
+
+@if (lightbox(); as photo) {
+  <div class="lightbox" role="dialog" aria-modal="true" aria-label="Enlarged photo" (click)="lightbox.set(null)" (keydown.escape)="lightbox.set(null)" tabindex="-1">
+    <button type="button" aria-label="Close" (click)="lightbox.set(null)">&times;</button>
+    <img [src]="photo.imageUrl" [alt]="photo.title || label(photo.category)">
+  </div>
+}

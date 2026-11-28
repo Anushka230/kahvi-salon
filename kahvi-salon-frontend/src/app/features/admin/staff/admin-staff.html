@@ -1,0 +1,74 @@
+<div class="row"><h1 style="margin:0">Staff</h1><span class="spacer"></span><button class="btn btn--primary btn--sm" type="button" (click)="openNew()">Add stylist</button></div>
+<p class="muted">Add the real names of your stylists and set their weekly working hours. Customers can only book times when a stylist is working, not on a break, and the salon is open.</p>
+<app-alert [message]="error()" />
+<app-alert kind="success" [message]="notice()" />
+
+<div class="table-wrap mt-1">
+  <table class="data">
+    <thead><tr><th>Name</th><th>Specialization</th><th>Weekly availability</th><th>Status</th><th>Actions</th></tr></thead>
+    <tbody>
+      @if (loading()) { <tr><td colspan="5"><div class="spinner" role="status" aria-label="Loading"></div></td></tr> }
+      @for (s of staff(); track s.id) {
+        <tr>
+          <td><strong>{{ s.fullName }}</strong></td>
+          <td>{{ s.specialization || '—' }}</td>
+          <td>{{ summary(s) }}@if (s.breaks.length) { <br><span class="muted">{{ s.breaks.length }} break(s)</span> }</td>
+          <td><span class="badge" [class.badge--COMPLETED]="s.active" [class.badge--CANCELLED]="!s.active">{{ s.active ? 'Active' : 'Inactive' }}</span></td>
+          <td><div class="actions">
+            <button class="btn btn--outline btn--sm" type="button" (click)="edit(s)">Edit</button>
+            <button class="btn btn--outline btn--sm" type="button" (click)="toggleActive(s)">{{ s.active ? 'Deactivate' : 'Activate' }}</button>
+            <button class="btn btn--danger btn--sm" type="button" (click)="remove(s)">Delete</button>
+          </div></td>
+        </tr>
+      } @empty { @if (!loading()) { <tr><td colspan="5" class="center muted">No stylists yet. Add your first stylist so customers can book.</td></tr> } }
+    </tbody>
+  </table>
+</div>
+
+@if (editing(); as e) {
+  <div class="modal-backdrop">
+    <div class="modal modal--wide" role="dialog" aria-modal="true" aria-labelledby="st-title">
+      <h2 id="st-title">{{ e.id ? 'Edit stylist' : 'Add stylist' }}</h2>
+      <app-alert [message]="formError()" />
+      <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+        <div class="form-grid">
+          <div class="field"><label for="st-name">Full name</label><input id="st-name" type="text" formControlName="fullName"><app-field-error [control]="form.controls.fullName" /></div>
+          <div class="field"><label for="st-spec">Specialization (only if confirmed)</label><input id="st-spec" type="text" formControlName="specialization"></div>
+          <div class="field full"><span class="field-label">Photo</span><app-image-upload [value]="form.controls.photoUrl.value" label="stylist" (valueChange)="setPhoto($event)" /></div>
+        </div>
+
+        <h3 class="mt-1">Weekly availability</h3>
+        <p class="muted" style="font-size:.85rem">Tick the days this stylist works. Bookable time is also limited by the salon's opening hours.</p>
+        <div class="weekly-grid" formArrayName="week">
+          @for (d of days; track d; let i = $index) {
+            <ng-container [formGroupName]="i">
+              <label class="day"><input type="checkbox" formControlName="enabled"> {{ d }}</label>
+              <input type="time" formControlName="start" [attr.aria-label]="d + ' start'">
+              <input type="time" formControlName="end" [attr.aria-label]="d + ' end'">
+            </ng-container>
+          }
+        </div>
+
+        <h3 class="mt-2">Breaks</h3>
+        <div formArrayName="breaks">
+          @for (b of breaks.controls; track b; let i = $index) {
+            <div class="row" [formGroupName]="i" style="margin-bottom:.5rem">
+              <select formControlName="day" aria-label="Break day">@for (d of days; track d; let di = $index) { <option [ngValue]="di + 1">{{ d }}</option> }</select>
+              <input type="time" formControlName="start" aria-label="Break start">
+              <input type="time" formControlName="end" aria-label="Break end">
+              <input type="text" formControlName="label" placeholder="Label (e.g. Lunch)" aria-label="Break label" style="max-width:180px">
+              <button type="button" class="btn btn--danger btn--sm" (click)="removeBreak(i)">Remove</button>
+            </div>
+          }
+        </div>
+        <button type="button" class="btn btn--outline btn--sm" (click)="addBreak()">Add break</button>
+
+        <label class="checkbox mt-2"><input type="checkbox" formControlName="active"><span>Active (appears in online booking)</span></label>
+        <div class="modal__actions">
+          <button class="btn btn--outline btn--sm" type="button" (click)="editing.set(null)">Cancel</button>
+          <button class="btn btn--primary btn--sm" type="submit" [disabled]="saving()">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

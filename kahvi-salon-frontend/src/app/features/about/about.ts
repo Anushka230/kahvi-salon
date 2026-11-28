@@ -1,0 +1,12 @@
+import { Component } from '@angular/core';
+import { RouterLink } from '@angular/router';
+
+import { Media } from '../../shared/components/media';
+import { PageHero } from '../../shared/components/page-hero';
+
+@Component({
+  selector: 'app-about',
+  imports: [RouterLink, PageHero, Media],
+  template: '<app-page-hero title="About Kahvi Hair Salon" subtitle="A welcoming salon in Bolingbrook, Illinois, focused on healthy hair and styles that feel like you." /><section class="section"><div class="container about-split"><div><span class="eyebrow">Our approach</span><h2>Care that starts with a conversation</h2><p class="lead">Every head of hair is different, so every visit begins by listening: what you love, what you want to change, and how you live with your hair day to day.</p><p>From there we recommend a cut, color or treatment that fits your hair type and your routine, and we explain what we are doing and why. The goal is simple: you leave feeling like the best version of yourself.</p><a class="btn btn--primary mt-1" routerLink="/book">Book Appointment</a></div><div class="about-visual"><app-media alt="Kahvi Hair Salon interior" label="K" /></div></div></section><section class="section section--cream"><div class="container"><div class="section__head"><span class="eyebrow">The experience</span><h2>What to expect</h2></div><div class="grid grid--3"><div class="feature"><div class="feature__icon" aria-hidden="true">01</div><h3>Personalized styling</h3><p>Looks are tailored to you, not copied from a template. Bring photos or ideas and we will talk them through.</p></div><div class="feature"><div class="feature__icon" aria-hidden="true">02</div><h3>Healthy hair, always</h3><p>Whatever the service, we aim to keep your hair in good condition and will tell you honestly what is realistic.</p></div><div class="feature"><div class="feature__icon" aria-hidden="true">03</div><h3>A relaxed environment</h3><p>A comfortable, unhurried space where you can settle in and enjoy your appointment.</p></div></div></div></section><section class="section"><div class="container center"><h2>Ready for a fresh look?</h2><p class="lead">Browse our services or book your visit online in a few minutes.</p><div class="row" style="justify-content:center"><a class="btn btn--primary" routerLink="/book">Book Appointment</a><a class="btn btn--outline" routerLink="/services">Explore Services</a></div></div></section>',
+})
+export class About {}

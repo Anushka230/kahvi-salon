@@ -1,0 +1,56 @@
+<app-page-hero eyebrow="Get in touch" title="Contact Us" subtitle="Questions, special requests or want to book by phone? We would love to hear from you." />
+
+<section class="section">
+  <div class="container contact-grid">
+    <div>
+      <h2>Visit or call</h2>
+      <div class="contact-line"><div><span class="label">Address</span><address style="font-style:normal">{{ store.contact().name }}<br>{{ store.contact().address }}</address></div></div>
+      <div class="contact-line"><div><span class="label">Phone</span><a [href]="store.phoneHref()">{{ store.contact().phone }}</a></div></div>
+      <div class="row">
+        <a class="btn btn--primary" [href]="store.phoneHref()">Call Now</a>
+        <a class="btn btn--outline" routerLink="/book">Book Appointment</a>
+      </div>
+      <h3 class="mt-3">Opening hours</h3>
+      <app-hours-list />
+    </div>
+
+    <div class="card" style="padding:2rem">
+      <h2>Send us a message</h2>
+      @if (sent()) { <app-alert kind="success" message="Thank you! Your message has been sent. We will get back to you soon." /> }
+      <app-alert [message]="error()" />
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <div class="field">
+          <label for="c-name">Name <span class="req" aria-hidden="true">*</span></label>
+          <input id="c-name" type="text" formControlName="name" autocomplete="name" [class.invalid]="form.controls.name.invalid && form.controls.name.touched" [attr.aria-invalid]="form.controls.name.invalid && form.controls.name.touched">
+          <app-field-error [control]="form.controls.name" />
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="c-email">Email <span class="req" aria-hidden="true">*</span></label>
+            <input id="c-email" type="email" formControlName="email" autocomplete="email" [class.invalid]="form.controls.email.invalid && form.controls.email.touched">
+            <app-field-error [control]="form.controls.email" />
+          </div>
+          <div class="field">
+            <label for="c-phone">Phone</label>
+            <input id="c-phone" type="tel" formControlName="phone" autocomplete="tel" [class.invalid]="form.controls.phone.invalid && form.controls.phone.touched">
+            <app-field-error [control]="form.controls.phone" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="c-message">Message <span class="req" aria-hidden="true">*</span></label>
+          <textarea id="c-message" formControlName="message" [class.invalid]="form.controls.message.invalid && form.controls.message.touched"></textarea>
+          <app-field-error [control]="form.controls.message" />
+        </div>
+        <button class="btn btn--dark" type="submit" [disabled]="sending()">
+          @if (sending()) { <span class="spinner spinner--inline"></span> } Send message
+        </button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<section class="section section--cream" style="padding-top:0">
+  <div class="container" style="padding-top:3rem">
+    <iframe class="map-frame" style="min-height:420px" title="Map showing the location of Kahvi Hair Salon" loading="lazy" referrerpolicy="no-referrer-when-downgrade" [src]="store.mapEmbed()"></iframe>
+  </div>
+</section>
