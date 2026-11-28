@@ -1,4 +1,7 @@
 export type AppointmentStatus = 'PENDING' | 'CONFIRMED' | 'COMPLETED' | 'CANCELLED' | 'NO_SHOW';
+export type PaymentMethod = 'PAY_AT_SALON' | 'ONLINE_CARD';
+export type PaymentStatus = 'UNPAID' | 'PAID' | 'REFUND_DUE' | 'REFUNDED';
+export type PaymentsProvider = 'STRIPE' | 'MOCK' | 'NONE';
 export type GalleryCategory = 'HAIRCUTS' | 'HAIR_COLORING' | 'HIGHLIGHTS' | 'BALAYAGE' | 'HAIR_TRANSFORMATIONS' | 'STYLING';
 
 export interface ApiProblem {
@@ -47,6 +50,7 @@ export interface BookingRequest {
   phone: string;
   specialRequests: string | null;
   smsConsent: boolean;
+  paymentMethod?: PaymentMethod;
 }
 
 export interface AppointmentView {
@@ -61,6 +65,8 @@ export interface AppointmentView {
   customerName: string;
   smsConsent: boolean;
   specialRequests: string | null;
+  paymentMethod: PaymentMethod;
+  paymentStatus: PaymentStatus;
 }
 
 export interface AdminAppointment {
@@ -83,6 +89,10 @@ export interface AdminAppointment {
   smsConsent: boolean;
   cancelReason: string | null;
   createdAt: string;
+  paymentMethod: PaymentMethod;
+  paymentStatus: PaymentStatus;
+  paidVia: string | null;
+  cancelledBy: 'CUSTOMER' | 'ADMIN' | 'SYSTEM' | null;
 }
 
 export interface Page<T> { content: T[]; page: number; size: number; totalElements: number; totalPages: number; }
@@ -110,7 +120,7 @@ export interface BookingSettings {
   cancellationPolicyText: string;
 }
 export interface ContactSettings { name: string; address: string; phone: string; email: string; }
-export interface PublicSettings { contact: ContactSettings; booking: BookingSettings; hoursVerified: boolean; timezone: string; }
+export interface PublicSettings { contact: ContactSettings; booking: BookingSettings; hoursVerified: boolean; timezone: string; paymentsProvider: PaymentsProvider; }
 export interface SmsSettings { enabled: boolean; reminderHours: number; provider?: string; }
 export interface GalleryPhoto { id: string; category: GalleryCategory; title: string | null; imageUrl: string; sortOrder: number; }
 export interface ContactRequest { name: string; email: string; phone: string | null; message: string; }

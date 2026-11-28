@@ -20,6 +20,15 @@ public class AppointmentNotificationListener {
     }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+    public void onAdminAlert(AdminAlertEvent e) {
+        try {
+            notifications.notifyAdmin(e.appointmentId(), e.kind());
+        } catch (Exception ex) {
+            log.error("Failed to create {} alert for appointment {}", e.kind(), e.appointmentId(), ex);
+        }
+    }
+
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     public void on(AppointmentNotificationEvent e) {
         try {
             notifications.send(e.appointmentId(), e.type());

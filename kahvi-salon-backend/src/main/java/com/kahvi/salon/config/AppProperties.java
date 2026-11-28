@@ -21,6 +21,13 @@ public final class AppProperties {
     @ConfigurationProperties(prefix = "app.cron")
     public record Cron(String secret) { }
 
+    @ConfigurationProperties(prefix = "stripe")
+    public record Stripe(String secretKey, String webhookSecret) { }
+
+    /** appBaseUrl = the public frontend URL (Stripe redirects customers back to it). holdMinutes = how long an unpaid online booking holds its slot. */
+    @ConfigurationProperties(prefix = "app.payments")
+    public record Payments(String appBaseUrl, boolean mockEnabled, int holdMinutes) { }
+
     @ConfigurationProperties(prefix = "twilio")
     public record Twilio(String accountSid, String authToken, String fromNumber, String messagingServiceSid) {
         public boolean configured() {

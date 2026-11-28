@@ -58,7 +58,8 @@ public class AdminAppointmentServiceImpl implements AdminAppointmentService {
     }
 
     private AdminAppointmentResponse view(Appointment a) {
-        return mapper.toAdmin(a, payments.sumForAppointment(a.getId()));
+        String paidVia = payments.findFirstByAppointmentIdAndRefundedAtIsNullOrderByRecordedAtDesc(a.getId()).map(Payment::getMethod).orElse(null);
+        return mapper.toAdmin(a, payments.sumForAppointment(a.getId()), paidVia);
     }
 
     private Appointment find(UUID id) {
@@ -139,6 +140,8 @@ public class AdminAppointmentServiceImpl implements AdminAppointmentService {
         a.setStatus(AppointmentStatus.CANCELLED);
         a.setCancelledAt(clock.instant());
         a.setCancelReason(reason);
+        a.setCancelledBy(CancelledBy.ADMIN);
+        if (a.getPaymentStatus() == PaymentStatus.PAID) a.setPaymentStatus(PaymentStatus.REFUND_DUE);
         appointments.save(a);
         events.publishEvent(new AppointmentNotificationEvent(a.getId(), SmsMessageType.CANCELLED));
         return view(a);
@@ -149,15 +152,28 @@ public class AdminAppointmentServiceImpl implements AdminAppointmentService {
         Appointment a = find(id);
         require(a, "complete", AppointmentStatus.PENDING, AppointmentStatus.CONFIRMED);
         a.setStatus(AppointmentStatus.COMPLETED);
-        appointments.save(a);
-        // Revenue counts only payments the admin explicitly records here.
-        if (req != null && req.amountPaid() != null && req.amountPaid().compareTo(BigDecimal.ZERO) > 0) {
+        // Revenue counts only payments that were actually collected. Online payments are already recorded; in-salon ones are entered here.
+        if (a.getPaymentStatus() != PaymentStatus.PAID && req != null && req.amountPaid() != null && req.amountPaid().compareTo(BigDecimal.ZERO) > 0) {
             Payment p = new Payment();
             p.setAppointment(a);
             p.setAmount(req.amountPaid());
+            p.setMethod(req.method() == null || req.method().isBlank() ? "CASH" : req.method());
             p.setRecordedBy(actor);
             payments.save(p);
+            a.setPaymentStatus(PaymentStatus.PAID);
         }
+        appointments.save(a);
+        return view(a);
+    }
+
+    @Override
+    public AdminAppointmentResponse markRefunded(UUID id) {
+        Appointment a = find(id);
+        if (a.getPaymentStatus() != PaymentStatus.REFUND_DUE) throw new BusinessRuleException("No refund is due on this appointment");
+        Instant now = clock.instant();
+        payments.findByAppointmentId(a.getId()).forEach(p -> { if (p.getRefundedAt() == null) p.setRefundedAt(now); });
+        a.setPaymentStatus(PaymentStatus.REFUNDED);
+        appointments.save(a);
         return view(a);
     }
 

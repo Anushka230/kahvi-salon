@@ -24,8 +24,10 @@ public class AppointmentController {
 
     private final AppointmentService appointments;
     private final AvailabilityService availability;
+    private final PaymentService payments;
 
-    public AppointmentController(AppointmentService appointments, AvailabilityService availability) {
+    public AppointmentController(AppointmentService appointments, AvailabilityService availability, PaymentService payments) {
+        this.payments = payments;
         this.appointments = appointments;
         this.availability = availability;
     }
@@ -35,6 +37,7 @@ public class AppointmentController {
     @Operation(summary = "Available start times, calculated live from hours, stylists, breaks, holidays and existing bookings")
     public AvailabilityResponse availability(@RequestParam UUID serviceId, @RequestParam(required = false) UUID staffId,
                                              @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+        payments.expireStaleHolds();   // slots held by abandoned online checkouts become available again
         return availability.getAvailability(serviceId, staffId, date);
     }
 

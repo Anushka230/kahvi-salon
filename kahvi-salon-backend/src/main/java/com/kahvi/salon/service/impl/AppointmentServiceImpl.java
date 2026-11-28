@@ -8,9 +8,12 @@ import com.kahvi.salon.exception.ConflictException;
 import com.kahvi.salon.exception.NotFoundException;
 import com.kahvi.salon.mapper.AppointmentMapper;
 import com.kahvi.salon.repository.*;
+import com.kahvi.salon.payment.PaymentGateway;
 import com.kahvi.salon.service.AppointmentService;
+import com.kahvi.salon.service.PaymentService;
 import com.kahvi.salon.service.AvailabilityService;
 import com.kahvi.salon.service.SettingsService;
+import com.kahvi.salon.sms.AdminAlertEvent;
 import com.kahvi.salon.sms.AppointmentNotificationEvent;
 import com.kahvi.salon.validation.PhoneNumbers;
 import org.springframework.context.ApplicationEventPublisher;
@@ -42,10 +45,15 @@ public class AppointmentServiceImpl implements AppointmentService {
     private final ApplicationEventPublisher events;
     private final SalonProperties props;
     private final Clock clock;
+    private final PaymentGateway gateway;
+    private final PaymentService paymentService;
 
     public AppointmentServiceImpl(AppointmentRepository appointments, SalonServiceRepository services, StaffRepository staffRepo,
                                   CustomerRepository customers, AvailabilityService availability, SettingsService settings,
-                                  AppointmentMapper mapper, ApplicationEventPublisher events, SalonProperties props, Clock clock) {
+                                  AppointmentMapper mapper, ApplicationEventPublisher events, SalonProperties props, Clock clock,
+                                  PaymentGateway gateway, PaymentService paymentService) {
+        this.gateway = gateway;
+        this.paymentService = paymentService;
         this.appointments = appointments;
         this.services = services;
         this.staffRepo = staffRepo;
@@ -60,9 +68,18 @@ public class AppointmentServiceImpl implements AppointmentService {
 
     @Override
     public AppointmentResponse book(BookingRequest req) {
+        paymentService.expireStaleHolds();   // free slots held by abandoned online checkouts
         // Authoritative values come from the database, never from the request.
         SalonService service = services.findById(req.serviceId()).filter(SalonService::isActive)
                 .orElseThrow(() -> new NotFoundException("Service not found"));
+
+        PaymentMethod method = req.paymentMethod() == null ? PaymentMethod.PAY_AT_SALON : req.paymentMethod();
+        if (method == PaymentMethod.ONLINE_CARD) {
+            if (!gateway.enabled()) throw new BusinessRuleException("Online payment is not available right now. Please choose pay at the salon.");
+            if (service.getPrice() == null || service.getPrice().signum() <= 0) {
+                throw new BusinessRuleException("This service has no listed price, so it can't be paid online. Please choose pay at the salon.");
+            }
+        }
 
         Instant start = req.startsAt().toInstant();
         String problem = availability.dateProblem(start.atZone(props.timezone()).toLocalDate());
@@ -86,6 +103,8 @@ public class AppointmentServiceImpl implements AppointmentService {
         a.setDurationMinutes(service.getDurationMinutes());
         a.setSpecialRequests(req.specialRequests() == null || req.specialRequests().isBlank() ? null : req.specialRequests().trim());
         a.setSmsConsent(req.smsConsent());
+        a.setPaymentMethod(method);
+        a.setPaymentStatus(PaymentStatus.UNPAID);
         try {
             a = appointments.saveAndFlush(a);   // DB exclusion constraint is the last line of defence
         } catch (DataIntegrityViolationException e) {
@@ -166,8 +185,11 @@ public class AppointmentServiceImpl implements AppointmentService {
         a.setStatus(AppointmentStatus.CANCELLED);
         a.setCancelledAt(clock.instant());
         a.setCancelReason(req.reason());
+        a.setCancelledBy(CancelledBy.CUSTOMER);
+        if (a.getPaymentStatus() == PaymentStatus.PAID) a.setPaymentStatus(PaymentStatus.REFUND_DUE);   // owner refunds, then marks it refunded
         appointments.save(a);
         events.publishEvent(new AppointmentNotificationEvent(a.getId(), SmsMessageType.CANCELLED));
+        events.publishEvent(new AdminAlertEvent(a.getId(), "CUSTOMER_CANCELLED"));   // the owner sees it in the dashboard bell
         return mapper.toPublic(a);
     }
 }

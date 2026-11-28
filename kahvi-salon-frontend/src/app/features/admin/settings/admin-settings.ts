@@ -4,11 +4,12 @@ import { forkJoin } from 'rxjs';
 
 import { Holiday } from '../../../core/models/api.models';
 import { AdminApi } from '../../../core/services/admin-api.service';
+import { PublicApi } from '../../../core/services/public-api.service';
 import { problemMessage } from '../../../core/util/errors';
 import { DAY_NAMES, todayInSalon } from '../../../core/util/format';
 import { Alert } from '../../../shared/components/alert';
 
-type Tab = 'hours' | 'holidays' | 'booking' | 'contact' | 'sms' | 'alerts';
+type Tab = 'hours' | 'holidays' | 'booking' | 'contact' | 'sms' | 'alerts' | 'payments';
 const hhmm = (t: string | null | undefined): string => (t ? t.slice(0, 5) : '');
 
 @Component({
@@ -18,6 +19,7 @@ const hhmm = (t: string | null | undefined): string => (t ? t.slice(0, 5) : '');
 })
 export class AdminSettings {
   private readonly api = inject(AdminApi);
+  private readonly publicApi = inject(PublicApi);
   private readonly fb = inject(FormBuilder);
 
   protected readonly days = DAY_NAMES;
@@ -25,6 +27,7 @@ export class AdminSettings {
   protected readonly error = signal<string | null>(null);
   protected readonly notice = signal<string | null>(null);
   protected readonly provider = signal('');
+  protected readonly paymentsProvider = signal('');
   protected readonly holidays = signal<Holiday[]>([]);
   protected readonly today = todayInSalon().iso;
 
@@ -55,9 +58,10 @@ export class AdminSettings {
 
   constructor() {
     forkJoin({
-      h: this.api.businessHours(), hol: this.api.holidays(), b: this.api.bookingSettings(), c: this.api.contactSettings(), s: this.api.smsSettings(), al: this.api.notifySettings(),
+      h: this.api.businessHours(), hol: this.api.holidays(), b: this.api.bookingSettings(), c: this.api.contactSettings(), s: this.api.smsSettings(), al: this.api.notifySettings(), ps: this.publicApi.settings(),
     }).subscribe({
-      next: ({ h, hol, b, c, s, al }) => {
+      next: ({ h, hol, b, c, s, al, ps }) => {
+        this.paymentsProvider.set(ps.paymentsProvider);
         this.alertForm.patchValue({ enabled: al.enabled, phone: al.phone });
         this.hoursForm.controls.verified.setValue(h.verified);
         (this.hoursForm.controls.days as FormArray).controls.forEach((row, i) => {

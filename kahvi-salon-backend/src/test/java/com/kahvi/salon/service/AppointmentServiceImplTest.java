@@ -43,6 +43,8 @@ class AppointmentServiceImplTest {
     @Mock AvailabilityService availability;
     @Mock SettingsService settings;
     @Mock ApplicationEventPublisher events;
+    @Mock com.kahvi.salon.payment.PaymentGateway gateway;
+    @Mock PaymentService paymentService;
 
     AppointmentServiceImpl service;
     SalonService haircut;
@@ -52,7 +54,7 @@ class AppointmentServiceImplTest {
     void setUp() {
         SalonProperties props = new SalonProperties("Kahvi", ZoneId.of("America/Chicago"), null);
         service = new AppointmentServiceImpl(appointments, services, staffRepo, customers, availability, settings,
-                new AppointmentMapper(props), events, props, Clock.fixed(NOW, ZoneOffset.UTC));
+                new AppointmentMapper(props), events, props, Clock.fixed(NOW, ZoneOffset.UTC), gateway, paymentService);
 
         haircut = new SalonService();
         ReflectionIds.set(haircut, UUID.randomUUID());
@@ -70,7 +72,7 @@ class AppointmentServiceImplTest {
     }
 
     private BookingRequest request(UUID staffId) {
-        return new BookingRequest(haircut.getId(), staffId, START, "Jane Doe", "jane@example.com", "(630) 555-0142", "note", true);
+        return new BookingRequest(haircut.getId(), staffId, START, "Jane Doe", "jane@example.com", "(630) 555-0142", "note", true, null);
     }
 
     @Test
@@ -195,6 +197,6 @@ class AppointmentServiceImplTest {
         when(appointments.findByReferenceNumber("KH-ABCDEFGH")).thenReturn(Optional.of(later));
         var res = service.cancelByCustomer("KH-ABCDEFGH", new PublicCancelRequest("6305550142", "plans changed"));
         assertThat(res.status()).isEqualTo(AppointmentStatus.CANCELLED);
-        verify(events).publishEvent(any(Object.class));
+        verify(events, times(2)).publishEvent(any(Object.class));   // customer SMS + owner alert
     }
 }

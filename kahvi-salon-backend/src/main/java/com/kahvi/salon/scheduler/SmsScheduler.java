@@ -1,6 +1,7 @@
 package com.kahvi.salon.scheduler;
 
 import com.kahvi.salon.service.NotificationService;
+import com.kahvi.salon.service.PaymentService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -15,9 +16,18 @@ public class SmsScheduler {
     private static final Logger log = LoggerFactory.getLogger(SmsScheduler.class);
 
     private final NotificationService notifications;
+    private final PaymentService payments;
 
-    public SmsScheduler(NotificationService notifications) {
+    public SmsScheduler(NotificationService notifications, PaymentService payments) {
         this.notifications = notifications;
+        this.payments = payments;
+    }
+
+    /** Releases time slots held by online checkouts that were never paid. */
+    @Scheduled(initialDelayString = "PT2M", fixedDelayString = "PT5M")
+    public void expireUnpaidHolds() {
+        int n = payments.expireStaleHolds();
+        if (n > 0) log.info("Released {} unpaid online booking(s)", n);
     }
 
     /** Reminders go out ~24h (configurable) before the visit; the dedupe key makes repeated runs harmless. */

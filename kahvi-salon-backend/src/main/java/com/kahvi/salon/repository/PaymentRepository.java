@@ -8,10 +8,13 @@ import java.util.*;
 
 public interface PaymentRepository extends JpaRepository<Payment, UUID> {
 
-    @Query("select coalesce(sum(p.amount), 0) from Payment p")
+    @Query("select coalesce(sum(p.amount), 0) from Payment p where p.refundedAt is null")
     java.math.BigDecimal totalRevenue();
     boolean existsByAppointmentId(UUID appointmentId);
+    boolean existsByProviderReference(String providerReference);
+    List<Payment> findByAppointmentId(UUID appointmentId);
+    Optional<Payment> findFirstByAppointmentIdAndRefundedAtIsNullOrderByRecordedAtDesc(UUID appointmentId);
 
-    @Query("select coalesce(sum(p.amount), 0) from Payment p where p.appointment.id = :appointmentId")
+    @Query("select coalesce(sum(p.amount), 0) from Payment p where p.appointment.id = :appointmentId and p.refundedAt is null")
     java.math.BigDecimal sumForAppointment(@Param("appointmentId") UUID appointmentId);
 }

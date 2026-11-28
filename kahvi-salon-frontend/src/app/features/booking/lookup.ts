@@ -50,7 +50,7 @@ export class Lookup {
     this.loading.set(true);
     this.error.set(null);
     this.api.cancel(a.referenceNumber, this.form.controls.phone.value.trim(), reason.trim() || null).subscribe({
-      next: (res) => { this.loading.set(false); this.appointment.set(res); this.confirming.set(false); this.notice.set('Your appointment has been cancelled.'); },
+      next: (res) => { this.loading.set(false); this.appointment.set(res); this.confirming.set(false); this.notice.set(res.paymentStatus === 'REFUND_DUE' ? 'Your appointment has been cancelled. The salon will refund your online payment.' : 'Your appointment has been cancelled.'); },
       error: (e: unknown) => { this.loading.set(false); this.error.set(problemMessage(e)); this.confirming.set(false); },
     });
   }

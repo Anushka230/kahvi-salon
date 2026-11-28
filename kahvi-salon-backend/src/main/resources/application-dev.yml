@@ -4,6 +4,8 @@ spring:
     password: ${DB_PASSWORD:kahvi_dev_password}
 app:
   seed-demo-data: ${SEED_DEMO_DATA:true}
+  payments:
+    mock-enabled: ${PAYMENTS_MOCK:true}
 logging:
   level:
     com.kahvi.salon: DEBUG

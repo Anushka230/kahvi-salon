@@ -49,5 +49,13 @@ export class PublicApi {
     return this.http.post<AppointmentView>(this.base + '/appointments/' + encodeURIComponent(reference) + '/cancel', { phone, reason });
   }
 
+  checkout(reference: string, phone: string): Observable<{ url: string }> {
+    return this.http.post<{ url: string }>(this.base + '/appointments/' + encodeURIComponent(reference) + '/checkout', { phone });
+  }
+
+  mockComplete(reference: string, session: string): Observable<AppointmentView> {
+    return this.http.post<AppointmentView>(this.base + '/payments/mock/complete', { reference, session });
+  }
+
   sendContact(req: ContactRequest): Observable<void> { return this.http.post<void>(this.base + '/contact', req); }
 }

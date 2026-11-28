@@ -3,11 +3,12 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Subscription, forkJoin } from 'rxjs';
 
-import { Category, ServiceItem, Slot, StaffMember } from '../../core/models/api.models';
+import { Category, PaymentMethod, ServiceItem, Slot, StaffMember } from '../../core/models/api.models';
+import { Redirector } from '../../core/services/redirect.service';
 import { PublicApi } from '../../core/services/public-api.service';
 import { SalonStore } from '../../core/services/salon-store.service';
 import { problemMessage } from '../../core/util/errors';
-import { addDaysIso, formatDuration, formatIsoDay, formatSalonDate, formatSalonTime, todayInSalon } from '../../core/util/format';
+import { addDaysIso, formatDuration, formatIsoDay, paymentSummary, formatSalonDate, formatSalonTime, todayInSalon } from '../../core/util/format';
 import { loadable } from '../../core/util/loadable';
 import { saveLastBooking } from '../../core/util/storage';
 import { phoneValidator } from '../../core/util/validators';
@@ -28,6 +29,7 @@ export class Booking {
   private readonly api = inject(PublicApi);
   private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
+  private readonly redirect = inject(Redirector);
   protected readonly store = inject(SalonStore);
 
   /** Optional ?service=<id> from the services page (bound via withComponentInputBinding). */
@@ -55,6 +57,7 @@ export class Booking {
     phone: ['', [Validators.required, phoneValidator]],
     specialRequests: ['', [Validators.maxLength(1000)]],
     smsConsent: [false],
+    paymentMethod: ['PAY_AT_SALON' as PaymentMethod],
   });
 
   // ---- calendar inputs (hints only; the server decides what is bookable)
@@ -71,6 +74,17 @@ export class Booking {
       default: return false;
     }
   });
+
+  /** Online card payment is offered only when a gateway is configured AND the service has a real price (never a guessed one). */
+  protected readonly onlineAvailable = computed(() => {
+    const provider = this.store.settings()?.paymentsProvider ?? 'NONE';
+    const price = this.selectedService()?.price;
+    return provider !== 'NONE' && price !== null && price !== undefined && price > 0;
+  });
+
+  protected paymentLabel(): string {
+    return paymentSummary(this.onlineAvailable() ? this.form.controls.paymentMethod.value : 'PAY_AT_SALON', 'UNPAID');
+  }
 
   protected readonly staffName = computed(() => this.currentStaff()?.fullName ?? 'Any available stylist');
   private staffList: StaffMember[] = [];
@@ -155,6 +169,7 @@ export class Booking {
     if (!svc || !slot) return;
     if (this.form.invalid) { this.form.markAllAsTouched(); return; }
     const v = this.form.getRawValue();
+    const method: PaymentMethod = this.onlineAvailable() ? v.paymentMethod : 'PAY_AT_SALON';
     this.submitting.set(true);
     // Only identifiers and the chosen time are sent. Price, duration and status are decided by the server.
     this.api.book({
@@ -166,10 +181,19 @@ export class Booking {
       phone: v.phone.trim(),
       specialRequests: v.specialRequests.trim() || null,
       smsConsent: v.smsConsent,
+      paymentMethod: method,
     }).subscribe({
       next: (appointment) => {
-        this.submitting.set(false);
         saveLastBooking({ appointment, phone: v.phone.trim() });
+        if (method === 'ONLINE_CARD') {
+          // The booking exists (slot held). Send the customer to the secure hosted payment page.
+          this.api.checkout(appointment.referenceNumber, v.phone.trim()).subscribe({
+            next: (r) => this.redirect.to(r.url),
+            error: () => { this.submitting.set(false); void this.router.navigate(['/booking/confirmation'], { state: { appointment } }); },
+          });
+          return;
+        }
+        this.submitting.set(false);
         void this.router.navigate(['/booking/confirmation'], { state: { appointment } });
       },
       error: (e: unknown) => {

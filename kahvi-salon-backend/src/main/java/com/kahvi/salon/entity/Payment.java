@@ -24,4 +24,7 @@ public class Payment {
     @Column(nullable = false) private String method = "IN_STORE";
     @CreationTimestamp @Column(name = "recorded_at", updatable = false) private Instant recordedAt;
     @Column(name = "recorded_by") private String recordedBy;
+    @Column(name = "provider_reference") private String providerReference;
+    @Column(nullable = false) private String currency = "USD";
+    @Column(name = "refunded_at") private Instant refundedAt;
 }

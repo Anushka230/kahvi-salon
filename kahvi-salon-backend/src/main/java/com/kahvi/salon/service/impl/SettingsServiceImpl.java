@@ -12,6 +12,7 @@ import com.kahvi.salon.repository.BusinessHoursRepository;
 import com.kahvi.salon.repository.HolidayRepository;
 import com.kahvi.salon.repository.SalonSettingRepository;
 import com.kahvi.salon.service.SettingsService;
+import com.kahvi.salon.payment.PaymentGateway;
 import com.kahvi.salon.sms.SmsService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,10 +32,12 @@ public class SettingsServiceImpl implements SettingsService {
     private final HolidayRepository holidays;
     private final SalonProperties props;
     private final SmsService sms;
+    private final PaymentGateway gateway;
     private final Clock clock;
 
     public SettingsServiceImpl(SalonSettingRepository settings, BusinessHoursRepository hours, HolidayRepository holidays,
-                               SalonProperties props, SmsService sms, Clock clock) {
+                               SalonProperties props, SmsService sms, PaymentGateway gateway, Clock clock) {
+        this.gateway = gateway;
         this.settings = settings;
         this.hours = hours;
         this.holidays = holidays;
@@ -129,7 +132,7 @@ public class SettingsServiceImpl implements SettingsService {
     @Override
     public PublicSettingsResponse getPublic() {
         return new PublicSettingsResponse(getContact(), getBookingSettings(),
-                Boolean.parseBoolean(get("hours.verified", "false")), props.timezone().getId());
+                Boolean.parseBoolean(get("hours.verified", "false")), props.timezone().getId(), gateway.providerName());
     }
 
     // ---- business hours

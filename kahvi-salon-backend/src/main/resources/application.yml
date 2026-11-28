@@ -49,6 +49,15 @@ app:
     enabled: true
   cron:
     secret: ${CRON_SECRET:}
+  payments:
+    app-base-url: ${APP_BASE_URL:http://localhost:4200}
+    mock-enabled: ${PAYMENTS_MOCK:false}
+    hold-minutes: 35
+
+# Empty values => online payment is hidden (or the mock gateway when PAYMENTS_MOCK=true, dev only).
+stripe:
+  secret-key: ${STRIPE_SECRET_KEY:}
+  webhook-secret: ${STRIPE_WEBHOOK_SECRET:}
 
 # Empty values => MockSmsService is used. Set all of account-sid, auth-token and a sender to enable Twilio.
 twilio:

@@ -10,6 +10,11 @@ app:
     enabled: false
   cron:
     secret: test-cron-secret
+  payments:
+    mock-enabled: true
+    app-base-url: http://localhost:4200
+stripe:
+  webhook-secret: whsec_test_secret_for_unit_tests
   jwt:
     secret: test-secret-test-secret-test-secret-0123456789
   admin-bootstrap:

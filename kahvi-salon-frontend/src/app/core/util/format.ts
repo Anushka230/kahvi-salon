@@ -72,3 +72,22 @@ export function addDaysIso(iso: string, days: number): string {
   const dt = new Date(Date.UTC(y, m - 1, d + days));
   return toIsoDate(dt.getUTCFullYear(), dt.getUTCMonth(), dt.getUTCDate());
 }
+
+/** Customer/admin-facing payment wording. */
+export function paymentSummary(method: string | undefined, status: string | undefined): string {
+  if (status === 'PAID') return method === 'ONLINE_CARD' ? 'Paid online by card' : 'Paid';
+  if (status === 'REFUND_DUE') return 'Refund due';
+  if (status === 'REFUNDED') return 'Refunded';
+  return method === 'ONLINE_CARD' ? 'Awaiting online payment' : 'Pay at the salon';
+}
+
+export function paidViaLabel(via: string | null | undefined): string {
+  switch (via) {
+    case 'ONLINE_CARD': return 'Online (card)';
+    case 'CASH': return 'Cash';
+    case 'CARD': return 'Card (in salon)';
+    case 'OTHER': return 'Other';
+    case 'IN_STORE': return 'In salon';
+    default: return '—';
+  }
+}

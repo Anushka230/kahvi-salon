@@ -174,6 +174,16 @@ Swagger UI is enabled in all profiles; to hide it in production set `SPRINGDOC_A
 - Customer self-service is lookup + cancel; rescheduling is done by the salon (admin) and the customer is notified by SMS.
 - No online payments: payments are recorded manually by the admin at completion.
 
+## Online payments (Stripe) and cancellations
+- At booking, customers choose **Pay at the salon** (default) or **Pay online by card**. Online payment is offered only when Stripe is configured **and** the service has a real price. The amount is always taken from the database price at booking time, never from the browser.
+- Card payment uses **Stripe Checkout** (Stripe's hosted page), so card details never touch this system. A signed **webhook** (`POST /api/payments/stripe/webhook`, signature verified, replay-protected, amount and currency checked, idempotent) marks the booking paid and records the payment.
+- An unpaid online booking holds its time slot for **35 minutes**, then is cancelled automatically (also on Stripe's `checkout.session.expired`).
+- The admin sees, for every booking: the payment mode chosen (online card / at the salon), the status (UNPAID / PAID / REFUND_DUE / REFUNDED) and how it was actually collected (online, cash, card in salon, other). When completing an in-salon booking the admin records the amount and method.
+- **Customer cancellations** show immediately in the admin (status, "by customer", cancel reason) and raise a bell alert (and an SMS to the owner if configured). If the customer had paid online, the booking is flagged **REFUND DUE**: refund the customer in your Stripe dashboard, then click **Mark refunded** (the payment then stops counting as revenue). Money is never moved automatically.
+- Without Stripe keys the online option is hidden in production. For local demos set `PAYMENTS_MOCK=true` (the dev profile does) to use a fake payment page.
+
+**Enable Stripe:** create a Stripe account; add a webhook endpoint `https://<backend>/api/payments/stripe/webhook` for `checkout.session.completed` and `checkout.session.expired`; then set `STRIPE_SECRET_KEY` (`sk_test_…` first), `STRIPE_WEBHOOK_SECRET` (`whsec_…`) and `APP_BASE_URL` (your website URL) on the backend and redeploy. Test with Stripe's test card `4242 4242 4242 4242`. Use test keys until you have verified the whole flow.
+
 ## Current production setup (Vercel + Neon)
 - **Frontend:** Vercel project `kahvi-salon` (`kahvi-salon-frontend`), built with `API_URL` pointing at the backend.
 - **Backend:** Vercel project `kahvi-salon-api` (`kahvi-salon-backend`), deployed from its `Dockerfile` with Vercel's **Container runtime (beta)**. All settings are encrypted Vercel environment variables (see `kahvi-salon-backend/.env.example`).

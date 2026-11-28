@@ -19,9 +19,9 @@
 
 <div class="table-wrap">
   <table class="data">
-    <thead><tr><th>Ref</th><th>Customer</th><th>Service</th><th>Stylist</th><th>When (salon time)</th><th>Status</th><th>Price / Paid</th><th>Actions</th></tr></thead>
+    <thead><tr><th>Ref</th><th>Customer</th><th>Service</th><th>Stylist</th><th>When (salon time)</th><th>Status</th><th>Price / Paid</th><th>Payment</th><th>Actions</th></tr></thead>
     <tbody>
-      @if (loading()) { <tr><td colspan="8"><div class="spinner" role="status" aria-label="Loading"></div></td></tr> }
+      @if (loading()) { <tr><td colspan="9"><div class="spinner" role="status" aria-label="Loading"></div></td></tr> }
       @else {
         @for (a of page()?.content; track a.id) {
           <tr>
@@ -30,10 +30,12 @@
             <td>{{ a.serviceName }}</td>
             <td>{{ a.staffName }}</td>
             <td>{{ when(a.startsAt) }}</td>
-            <td><span class="badge badge--{{ a.status }}">{{ a.status }}</span></td>
+            <td><span class="badge badge--{{ a.status }}">{{ a.status }}</span>@if (cancelledBy(a)) { <br><span class="muted" style="font-size:.78rem">{{ cancelledBy(a) }}</span> }</td>
             <td>{{ money(a.price) }}<br><span class="muted">paid {{ money(a.amountPaid && a.amountPaid > 0 ? a.amountPaid : null) }}</span></td>
+            <td>{{ a.paymentMethod === 'ONLINE_CARD' ? 'Online card' : 'At the salon' }}<br><span class="badge badge--{{ a.paymentStatus }}">{{ a.paymentStatus }}</span>@if (a.paidVia) { <br><span class="muted" style="font-size:.78rem">via {{ paidVia(a.paidVia) }}</span> }</td>
             <td><div class="actions">
               <button class="btn btn--outline btn--sm" type="button" (click)="open('detail', a)">Details</button>
+              @if (a.paymentStatus === 'REFUND_DUE') { <button class="btn btn--primary btn--sm" type="button" (click)="markRefunded(a)">Mark refunded</button> }
               @if (a.status === 'PENDING') { <button class="btn btn--primary btn--sm" type="button" (click)="confirm(a)">Confirm</button> }
               @if (canAct(a)) {
                 <button class="btn btn--outline btn--sm" type="button" (click)="open('reschedule', a)">Reschedule</button>
@@ -43,7 +45,7 @@
               }
             </div></td>
           </tr>
-        } @empty { <tr><td colspan="8" class="center muted">No appointments match your filters.</td></tr> }
+        } @empty { <tr><td colspan="9" class="center muted">No appointments match your filters.</td></tr> }
       }
     </tbody>
   </table>
@@ -65,7 +67,9 @@
         @case ('detail') {
           <h2 id="dlg-title">Appointment {{ d.appt.referenceNumber }}</h2>
           <dl class="detail-list">
-            <dt>Status</dt><dd><span class="badge badge--{{ d.appt.status }}">{{ d.appt.status }}</span></dd>
+            <dt>Status</dt><dd><span class="badge badge--{{ d.appt.status }}">{{ d.appt.status }}</span> {{ cancelledBy(d.appt) }}</dd>
+            <dt>Payment</dt><dd>{{ d.appt.paymentMethod === 'ONLINE_CARD' ? 'Chose to pay online by card' : 'Chose to pay at the salon' }} &middot; <span class="badge badge--{{ d.appt.paymentStatus }}">{{ d.appt.paymentStatus }}</span></dd>
+            <dt>Collected via</dt><dd>{{ paidVia(d.appt.paidVia) }}</dd>
             <dt>Customer</dt><dd>{{ d.appt.customerName }}</dd>
             <dt>Email</dt><dd>{{ d.appt.customerEmail }}</dd>
             <dt>Mobile</dt><dd>{{ d.appt.customerPhone }} <span class="muted">(SMS consent: {{ d.appt.smsConsent ? 'yes' : 'no' }})</span></dd>
@@ -93,9 +97,17 @@
         }
         @case ('complete') {
           <h2 id="dlg-title">Mark completed</h2>
-          <p>Record the amount actually paid. Revenue on the dashboard is based only on recorded payments. Leave empty to record none.</p>
           <app-alert [message]="dialogError()" />
-          <div class="field"><label for="d-amt">Amount paid (USD)</label><input id="d-amt" type="number" name="amt" min="0" step="0.01" [(ngModel)]="amountPaid"></div>
+          @if (d.appt.paymentStatus === 'PAID') {
+            <p>This booking was already paid ({{ paymentText(d.appt) }}, {{ money(d.appt.amountPaid) }}). Nothing more needs to be recorded.</p>
+          } @else {
+            <p>Record what was actually collected in the salon. Revenue on the dashboard is based only on recorded payments. Leave the amount empty to record none.</p>
+            <div class="form-grid">
+              <div class="field"><label for="d-amt">Amount paid (USD)</label><input id="d-amt" type="number" name="amt" min="0" step="0.01" [(ngModel)]="amountPaid"></div>
+              <div class="field"><label for="d-method">Paid with</label>
+                <select id="d-method" name="method" [(ngModel)]="payMethod"><option value="CASH">Cash</option><option value="CARD">Card (in salon)</option><option value="OTHER">Other</option></select></div>
+            </div>
+          }
           <div class="modal__actions">
             <button class="btn btn--outline btn--sm" type="button" (click)="close()">Back</button>
             <button class="btn btn--primary btn--sm" type="button" [disabled]="dialogBusy()" (click)="submitComplete()">Mark completed</button>

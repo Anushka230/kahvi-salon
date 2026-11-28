@@ -33,6 +33,10 @@ public class Appointment {
     @Column(name = "sms_consent", nullable = false) private boolean smsConsent;
     @Column(name = "cancel_reason") private String cancelReason;
     @Column(name = "cancelled_at") private Instant cancelledAt;
+    @Enumerated(EnumType.STRING) @Column(name = "payment_method", nullable = false) private PaymentMethod paymentMethod = PaymentMethod.PAY_AT_SALON;
+    @Enumerated(EnumType.STRING) @Column(name = "payment_status", nullable = false) private PaymentStatus paymentStatus = PaymentStatus.UNPAID;
+    @Enumerated(EnumType.STRING) @Column(name = "cancelled_by") private CancelledBy cancelledBy;
+    @Column(name = "checkout_session_id") private String checkoutSessionId;
     @Version private long version;
     @CreationTimestamp @Column(name = "created_at", updatable = false) private Instant createdAt;
     @UpdateTimestamp @Column(name = "updated_at") private Instant updatedAt;

@@ -6,7 +6,7 @@ import { AdminAppointment, AppointmentStatus, Page, ServiceItem, Slot, StaffMemb
 import { AdminApi } from '../../../core/services/admin-api.service';
 import { PublicApi } from '../../../core/services/public-api.service';
 import { problemMessage } from '../../../core/util/errors';
-import { formatPrice, formatSalonDate, formatSalonDateTime, formatSalonTime, todayInSalon } from '../../../core/util/format';
+import { formatPrice, formatSalonDate, formatSalonDateTime, formatSalonTime, paidViaLabel, paymentSummary, todayInSalon } from '../../../core/util/format';
 import { Alert } from '../../../shared/components/alert';
 
 type DialogKind = 'detail' | 'cancel' | 'complete' | 'reschedule';
@@ -43,6 +43,7 @@ export class AdminAppointments implements OnInit {
   protected readonly dialogError = signal<string | null>(null);
   protected cancelReason = '';
   protected amountPaid: number | null = null;
+  protected payMethod = 'CASH';
   protected rescheduleDate = '';
   protected rescheduleStaffId = '';
   protected readonly slots = signal<Slot[]>([]);
@@ -98,6 +99,7 @@ export class AdminAppointments implements OnInit {
     this.dialogError.set(null);
     this.cancelReason = '';
     this.amountPaid = appt.price;
+    this.payMethod = 'CASH';
     this.rescheduleDate = '';
     this.rescheduleStaffId = appt.staffId;
     this.slots.set([]);
@@ -117,7 +119,9 @@ export class AdminAppointments implements OnInit {
   protected submitComplete(): void {
     const d = this.dialog();
     if (!d) return;
-    this.finish(this.admin.complete(d.appt.id, this.amountPaid && this.amountPaid > 0 ? this.amountPaid : null), 'Appointment marked completed.');
+    const alreadyPaid = d.appt.paymentStatus === 'PAID';
+    const amount = !alreadyPaid && this.amountPaid && this.amountPaid > 0 ? this.amountPaid : null;
+    this.finish(this.admin.complete(d.appt.id, amount, this.payMethod), 'Appointment marked completed.');
   }
 
   protected submitReschedule(): void {
@@ -145,6 +149,16 @@ export class AdminAppointments implements OnInit {
       error: (e: unknown) => { this.dialogBusy.set(false); this.dialogError.set(problemMessage(e)); },
     });
   }
+
+  protected markRefunded(a: AdminAppointment): void {
+    if (confirm('Have you already refunded ' + a.customerName + ' in Stripe? This records it here and removes the payment from revenue.')) {
+      this.run(this.admin.markRefunded(a.id), 'Marked as refunded.');
+    }
+  }
+
+  protected paymentText(a: AdminAppointment): string { return paymentSummary(a.paymentMethod, a.paymentStatus); }
+  protected paidVia(v: string | null): string { return paidViaLabel(v); }
+  protected cancelledBy(a: AdminAppointment): string { return a.cancelledBy === 'CUSTOMER' ? 'by customer' : a.cancelledBy === 'SYSTEM' ? 'payment timed out' : a.cancelledBy === 'ADMIN' ? 'by salon' : ''; }
 
   protected money(v: number | null): string { return v === null ? '—' : formatPrice(v); }
   protected when(iso: string): string { return formatSalonDateTime(iso); }

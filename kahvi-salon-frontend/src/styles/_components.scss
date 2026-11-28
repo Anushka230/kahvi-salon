@@ -95,3 +95,9 @@ input.invalid, select.invalid, textarea.invalid { border-color: var(--danger); }
 .badge--SENT { background: #eef7f0; border-color: #b9d8bf; color: var(--success); }
 .badge--FAILED { background: #fbeeee; border-color: #e0b4b4; color: var(--danger); }
 .badge--SKIPPED { background: var(--cream); }
+
+.badge--PAID { background: #eef7f0; border-color: #b9d8bf; color: var(--success); }
+.badge--UNPAID { background: var(--cream); }
+.badge--REFUND_DUE { background: #fbeeee; border-color: #e0b4b4; color: var(--danger); }
+.badge--REFUNDED { background: #e8f1fb; border-color: #b6cfe8; color: #1f4d80; }
+.option-card:focus-within { outline: 2px solid var(--champagne-dark); outline-offset: 2px; }

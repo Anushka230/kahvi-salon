@@ -15,6 +15,16 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID>,
             org.springframework.data.domain.Pageable pageable);
 
     Optional<Appointment> findByReferenceNumber(String referenceNumber);
+    Optional<Appointment> findByCheckoutSessionId(String checkoutSessionId);
+
+    /** Online-card bookings that were never paid within the hold window. */
+    @Query("""
+        select a from Appointment a
+        where a.status = com.kahvi.salon.entity.AppointmentStatus.PENDING
+          and a.paymentMethod = com.kahvi.salon.entity.PaymentMethod.ONLINE_CARD
+          and a.paymentStatus = com.kahvi.salon.entity.PaymentStatus.UNPAID
+          and a.createdAt < :cutoff""")
+    List<Appointment> findStaleOnlineHolds(@Param("cutoff") Instant cutoff);
     boolean existsByReferenceNumber(String referenceNumber);
     boolean existsByServiceId(UUID serviceId);
     boolean existsByStaffId(UUID staffId);

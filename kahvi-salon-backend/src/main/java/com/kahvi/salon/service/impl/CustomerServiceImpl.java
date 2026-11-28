@@ -75,7 +75,7 @@ public class CustomerServiceImpl implements CustomerService {
     public CustomerDetail detail(UUID id) {
         Customer c = find(id);
         List<Appointment> list = appointments.findByCustomerIdOrderByStartAtDesc(id);
-        List<AdminAppointmentResponse> history = list.stream().map(a -> mapper.toAdmin(a, payments.sumForAppointment(a.getId()))).toList();
+        List<AdminAppointmentResponse> history = list.stream().map(a -> mapper.toAdmin(a, payments.sumForAppointment(a.getId()), payments.findFirstByAppointmentIdAndRefundedAtIsNullOrderByRecordedAtDesc(a.getId()).map(p -> p.getMethod()).orElse(null))).toList();
         Instant last = list.isEmpty() ? null : list.get(0).getStartAt();
         CustomerSummary s = new CustomerSummary(c.getId(), c.getFullName(), c.getEmail(), c.getPhone(), c.isSmsConsent(), list.size(), mapper.local(last), mapper.local(c.getCreatedAt()));
         return new CustomerDetail(s, c.getNotes(), history);

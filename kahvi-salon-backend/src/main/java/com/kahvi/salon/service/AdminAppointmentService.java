@@ -15,4 +15,6 @@ public interface AdminAppointmentService {
     AdminAppointmentResponse cancel(UUID id, String reason);
     AdminAppointmentResponse complete(UUID id, CompleteRequest request, String actor);
     AdminAppointmentResponse noShow(UUID id);
+    /** After the owner has refunded the customer in Stripe: REFUND_DUE -> REFUNDED, and the payment stops counting as revenue. */
+    AdminAppointmentResponse markRefunded(UUID id);
 }

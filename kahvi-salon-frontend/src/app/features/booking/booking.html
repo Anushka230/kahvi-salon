@@ -95,6 +95,24 @@
                       <app-field-error [control]="form.controls.specialRequests" />
                     </div>
                   </div>
+                  @if (onlineAvailable()) {
+                    <fieldset class="field" style="border:0;padding:0;margin:0 0 1.2rem">
+                      <legend class="field-label" style="margin-bottom:.6rem">How would you like to pay?</legend>
+                      <div class="option-grid">
+                        <label class="option-card" [class.is-selected]="form.controls.paymentMethod.value === 'PAY_AT_SALON'">
+                          <input class="sr-only" type="radio" formControlName="paymentMethod" value="PAY_AT_SALON" id="pay-salon">
+                          <strong>Pay at the salon</strong><small>Pay when you visit.</small>
+                        </label>
+                        <label class="option-card" [class.is-selected]="form.controls.paymentMethod.value === 'ONLINE_CARD'">
+                          <input class="sr-only" type="radio" formControlName="paymentMethod" value="ONLINE_CARD" id="pay-online">
+                          <strong>Pay online by card</strong><small>Secure checkout by Stripe. We never see your card details.</small>
+                        </label>
+                      </div>
+                      @if (form.controls.paymentMethod.value === 'ONLINE_CARD') {
+                        <p class="muted" style="font-size:.85rem;margin-top:.6rem">After you confirm, you will be taken to Stripe to pay. Your time is held for 35 minutes while you pay.</p>
+                      }
+                    </fieldset>
+                  }
                   <label class="checkbox">
                     <input type="checkbox" formControlName="smsConsent" id="b-sms">
                     <span>Yes, text me about my appointment. I agree to receive SMS messages from Kahvi Hair Salon (booking, confirmation, changes and a reminder the day before). Message frequency varies. Message and data rates may apply. Reply STOP to opt out. Consent is not a condition of booking.</span>
@@ -110,7 +128,7 @@
                 <button type="button" class="btn btn--dark" [disabled]="!canNext()" (click)="next()">Continue</button>
               } @else {
                 <button type="submit" form="booking-form" class="btn btn--primary" [disabled]="submitting()">
-                  @if (submitting()) { <span class="spinner spinner--inline"></span> } Confirm booking
+                  @if (submitting()) { <span class="spinner spinner--inline"></span> } {{ form.controls.paymentMethod.value === 'ONLINE_CARD' && onlineAvailable() ? 'Confirm & pay' : 'Confirm booking' }}
                 </button>
               }
             </div>
@@ -124,6 +142,7 @@
               <div class="summary__row"><span>Estimated price</span><span><app-price [value]="s.price" /></span></div>
             }
             <div class="summary__row"><span>Stylist</span><span>{{ staffName() }}</span></div>
+            <div class="summary__row"><span>Payment</span><span>{{ paymentLabel() }}</span></div>
             <div class="summary__row"><span>Date</span><span>{{ dateLabel() || '—' }}</span></div>
             <div class="summary__row"><span>Time</span><span>{{ timeLabel() || '—' }}</span></div>
             <p class="muted mt-1" style="font-size:.8rem">Not confirmed until the salon approves your request. You will get a reference number right away.</p>

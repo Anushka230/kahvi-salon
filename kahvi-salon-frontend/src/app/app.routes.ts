@@ -38,6 +38,7 @@ export const routes: Routes = [
       { path: 'contact', title: 'Contact Us | Kahvi Hair Salon', loadComponent: () => import('./features/contact/contact').then((m) => m.Contact) },
       { path: 'book', title: 'Book an Appointment | Kahvi Hair Salon', loadComponent: () => import('./features/booking/booking').then((m) => m.Booking) },
       { path: 'booking/confirmation', title: 'Booking received | Kahvi Hair Salon', loadComponent: () => import('./features/booking/confirmation').then((m) => m.Confirmation) },
+      { path: 'pay/mock', title: 'Test payment | Kahvi Hair Salon', loadComponent: () => import('./features/booking/mock-pay').then((m) => m.MockPay) },
       { path: 'appointment/lookup', title: 'Find my appointment | Kahvi Hair Salon', loadComponent: () => import('./features/booking/lookup').then((m) => m.Lookup) },
       { path: '**', title: 'Page not found', loadComponent: () => import('./shared/layout/not-found').then((m) => m.NotFound) },
     ],

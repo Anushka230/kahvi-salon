@@ -1,23 +1,80 @@
-import { Component, inject } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Component, inject, signal } from '@angular/core';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { AppointmentView } from '../../core/models/api.models';
-import { readLastBooking } from '../../core/util/storage';
+import { PublicApi } from '../../core/services/public-api.service';
+import { Redirector } from '../../core/services/redirect.service';
+import { problemMessage } from '../../core/util/errors';
+import { readLastBooking, saveLastBooking } from '../../core/util/storage';
+import { Alert } from '../../shared/components/alert';
 import { AppointmentDetails } from '../../shared/components/appointment-details';
 
 @Component({
   selector: 'app-confirmation',
-  imports: [RouterLink, AppointmentDetails],
-  template: '<section class="section"><div class="container--narrow">@if (appointment) {<div class="confirm-card fade-in"><div class="center"><div class="check-circle" aria-hidden="true">&#10003;</div><span class="eyebrow">Booking received</span><h1 style="font-size:2.6rem">Thank you, {{ firstName() }}!</h1><p class="lead">Your appointment request is in. Keep your reference number handy.</p><div class="confirm-card__ref" aria-label="Appointment reference number">{{ appointment.referenceNumber }}</div></div><app-appointment-details [a]="appointment" /><p class="muted">The salon will confirm your appointment shortly. @if (appointment.smsConsent) { You will receive text message updates. } To look this up later you will need your reference number and booking phone number.</p><div class="row no-print"><button class="btn btn--outline" type="button" (click)="print()">Print</button><a class="btn btn--primary" routerLink="/">Back to home</a><a class="btn btn--outline" routerLink="/appointment/lookup">Find my appointment</a></div></div>} @else {<div class="center"><h1>No recent booking</h1><p class="lead">Use your reference number and phone number to find an appointment.</p><a class="btn btn--primary" routerLink="/appointment/lookup">Find my appointment</a></div>}</div></section>',
+  imports: [RouterLink, AppointmentDetails, Alert],
+  templateUrl: './confirmation.html',
 })
 export class Confirmation {
-  protected readonly appointment: AppointmentView | null;
+  private readonly api = inject(PublicApi);
+  private readonly redirect = inject(Redirector);
+
+  protected readonly appointment = signal<AppointmentView | null>(null);
+  protected readonly checking = signal(false);
+  protected readonly paying = signal(false);
+  protected readonly error = signal<string | null>(null);
+  protected readonly returnedPaid: boolean;
+  protected readonly returnedCancelled: boolean;
+  private readonly phone: string | null;
 
   constructor() {
     const fromNav = inject(Router).getCurrentNavigation()?.extras.state?.['appointment'] as AppointmentView | undefined;
-    this.appointment = fromNav ?? readLastBooking()?.appointment ?? null;
+    const q = inject(ActivatedRoute).snapshot.queryParamMap;
+    const ref = q.get('ref');
+    this.returnedPaid = q.get('paid') === '1';
+    this.returnedCancelled = q.get('cancelled') === '1';
+
+    const stored = readLastBooking();
+    const match = stored && (!ref || stored.appointment.referenceNumber === ref) ? stored : null;
+    this.phone = match?.phone ?? null;
+    this.appointment.set(fromNav ?? match?.appointment ?? null);
+
+    // Coming back from the payment page: re-read the booking from the server (the payment webhook can arrive a moment later).
+    if (this.appointment() && this.phone && (this.returnedPaid || this.returnedCancelled)) {
+      this.checking.set(this.returnedPaid);
+      this.poll(this.returnedPaid ? 8 : 1);
+    }
   }
 
-  protected firstName(): string { return (this.appointment?.customerName ?? '').split(' ')[0]; }
+  private poll(left: number): void {
+    const a = this.appointment();
+    if (!a || !this.phone) return;
+    this.api.lookup(a.referenceNumber, this.phone).subscribe({
+      next: (fresh) => {
+        this.appointment.set(fresh);
+        saveLastBooking({ appointment: fresh, phone: this.phone as string });
+        if (this.returnedPaid && fresh.paymentStatus === 'UNPAID' && left > 1) setTimeout(() => this.poll(left - 1), 2000);
+        else this.checking.set(false);
+      },
+      error: () => this.checking.set(false),
+    });
+  }
+
+  protected firstName(): string { return (this.appointment()?.customerName ?? '').split(' ')[0]; }
+
+  protected needsPayment(a: AppointmentView): boolean {
+    return a.paymentMethod === 'ONLINE_CARD' && a.paymentStatus === 'UNPAID' && (a.status === 'PENDING' || a.status === 'CONFIRMED');
+  }
+
+  protected payNow(): void {
+    const a = this.appointment();
+    if (!a || !this.phone) return;
+    this.paying.set(true);
+    this.error.set(null);
+    this.api.checkout(a.referenceNumber, this.phone).subscribe({
+      next: (r) => this.redirect.to(r.url),
+      error: (e: unknown) => { this.paying.set(false); this.error.set(problemMessage(e)); },
+    });
+  }
+
   protected print(): void { window.print(); }
 }

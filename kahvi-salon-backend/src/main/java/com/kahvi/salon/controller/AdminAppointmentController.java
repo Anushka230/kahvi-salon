@@ -66,6 +66,10 @@ public class AdminAppointmentController {
         return admin.complete(id, request, authentication.getName());
     }
 
+    @PutMapping("/{id}/mark-refunded")
+    @Operation(summary = "After refunding the customer in Stripe, record it here (the payment stops counting as revenue)")
+    public AdminAppointmentResponse markRefunded(@PathVariable UUID id) { return admin.markRefunded(id); }
+
     @PutMapping("/{id}/no-show")
     public AdminAppointmentResponse noShow(@PathVariable UUID id) { return admin.noShow(id); }
 }

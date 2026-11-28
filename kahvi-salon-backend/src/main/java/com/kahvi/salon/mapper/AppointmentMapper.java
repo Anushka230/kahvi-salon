@@ -30,15 +30,16 @@ public class AppointmentMapper {
     public AppointmentResponse toPublic(Appointment a) {
         return new AppointmentResponse(a.getReferenceNumber(), a.getStatus(), a.getService().getName(), a.getStaff().getFullName(),
                 local(a.getStartAt()), local(a.getEndAt()), a.getDurationMinutes(), a.getPriceSnapshot(),
-                a.getCustomer().getFullName(), a.isSmsConsent(), a.getSpecialRequests());
+                a.getCustomer().getFullName(), a.isSmsConsent(), a.getSpecialRequests(), a.getPaymentMethod(), a.getPaymentStatus());
     }
 
-    public AdminAppointmentResponse toAdmin(Appointment a, BigDecimal amountPaid) {
+    public AdminAppointmentResponse toAdmin(Appointment a, BigDecimal amountPaid, String paidVia) {
         return new AdminAppointmentResponse(a.getId(), a.getReferenceNumber(), a.getStatus(),
                 a.getService().getId(), a.getService().getName(), a.getStaff().getId(), a.getStaff().getFullName(),
                 local(a.getStartAt()), local(a.getEndAt()), a.getDurationMinutes(), a.getPriceSnapshot(), amountPaid,
                 a.getCustomer().getFullName(), a.getCustomer().getEmail(), a.getCustomer().getPhone(),
-                a.getSpecialRequests(), a.isSmsConsent(), a.getCancelReason(), local(a.getCreatedAt()));
+                a.getSpecialRequests(), a.isSmsConsent(), a.getCancelReason(), local(a.getCreatedAt()),
+                a.getPaymentMethod(), a.getPaymentStatus(), paidVia, a.getCancelledBy());
     }
 
     public SmsLogResponse toResponse(SmsLog l) {

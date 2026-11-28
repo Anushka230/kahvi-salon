@@ -29,6 +29,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
             new Rule("book", "POST", Pattern.compile("^/api/appointments$"), 10, 60_000),
             new Rule("lookup", "GET", Pattern.compile("^/api/appointments/(?!availability$)[^/]+$"), 20, 60_000),
             new Rule("cancel", "POST", Pattern.compile("^/api/appointments/[^/]+/cancel$"), 10, 60_000),
+            new Rule("checkout", "POST", Pattern.compile("^/api/appointments/[^/]+/checkout$"), 10, 60_000),
+            new Rule("mockpay", "POST", Pattern.compile("^/api/payments/mock/complete$"), 10, 60_000),
             new Rule("contact", "POST", Pattern.compile("^/api/contact$"), 5, 60_000));
 
     private record Window(long start, int count) { }

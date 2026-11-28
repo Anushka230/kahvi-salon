@@ -8,7 +8,8 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "e2e": "node e2e/booking.e2e.mjs",
-    "build:prod": "node scripts/set-api-url.mjs && ng build"
+    "build:prod": "node scripts/set-api-url.mjs && ng build",
+    "start:live": "ng serve --configuration live"
   },
   "prettier": {
     "printWidth": 100,

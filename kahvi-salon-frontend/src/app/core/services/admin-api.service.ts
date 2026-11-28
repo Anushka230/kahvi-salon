@@ -31,7 +31,8 @@ export class AdminApi {
   confirm(id: string): Observable<AdminAppointment> { return this.http.put<AdminAppointment>(this.base + '/appointments/' + id + '/confirm', {}); }
   noShow(id: string): Observable<AdminAppointment> { return this.http.put<AdminAppointment>(this.base + '/appointments/' + id + '/no-show', {}); }
   cancel(id: string, reason: string | null): Observable<AdminAppointment> { return this.http.put<AdminAppointment>(this.base + '/appointments/' + id + '/cancel', { reason }); }
-  complete(id: string, amountPaid: number | null): Observable<AdminAppointment> { return this.http.put<AdminAppointment>(this.base + '/appointments/' + id + '/complete', { amountPaid }); }
+  complete(id: string, amountPaid: number | null, method = 'CASH'): Observable<AdminAppointment> { return this.http.put<AdminAppointment>(this.base + '/appointments/' + id + '/complete', { amountPaid, method }); }
+  markRefunded(id: string): Observable<AdminAppointment> { return this.http.put<AdminAppointment>(this.base + '/appointments/' + id + '/mark-refunded', {}); }
   reschedule(id: string, startsAt: string, staffId: string | null): Observable<AdminAppointment> {
     return this.http.put<AdminAppointment>(this.base + '/appointments/' + id + '/reschedule', { startsAt, staffId });
   }

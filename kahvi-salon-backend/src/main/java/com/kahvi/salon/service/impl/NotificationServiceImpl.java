@@ -113,15 +113,21 @@ public class NotificationServiceImpl implements NotificationService {
 
     @Override
     public void notifyAdminOfNewBooking(UUID appointmentId) {
+        notifyAdmin(appointmentId, "NEW_BOOKING");
+    }
+
+    @Override
+    public void notifyAdmin(UUID appointmentId, String kind) {
         tx.executeWithoutResult(status -> {
             Appointment a = appointments.findById(appointmentId).orElse(null);
             if (a == null) return;
-            String key = dedupeKey(a, SmsMessageType.ADMIN_NEW_BOOKING);
+            String key = "NEW_BOOKING".equals(kind) ? dedupeKey(a, SmsMessageType.ADMIN_NEW_BOOKING) : kind + ":" + a.getId();
             if (adminNotifications.existsByDedupeKey(key)) return;
-            String message = adminSummary(a);
+            String message = adminMessage(a, kind);
+            if (message == null) return;
 
             AdminNotification n = new AdminNotification();
-            n.setType("NEW_BOOKING");
+            n.setType(kind);
             n.setMessage(message);
             n.setAppointmentId(a.getId());
             n.setReferenceNumber(a.getReferenceNumber());
@@ -133,7 +139,7 @@ public class NotificationServiceImpl implements NotificationService {
                 SmsLog entry = new SmsLog();
                 entry.setAppointment(a);
                 entry.setRecipient(cfg.phone());
-                entry.setMessageType(SmsMessageType.ADMIN_NEW_BOOKING);
+                entry.setMessageType("NEW_BOOKING".equals(kind) ? SmsMessageType.ADMIN_NEW_BOOKING : SmsMessageType.ADMIN_ALERT);
                 entry.setBody(message);
                 entry.setDedupeKey(key);
                 entry.setProvider(sms.providerName());
@@ -141,6 +147,25 @@ public class NotificationServiceImpl implements NotificationService {
                 attempt(entry);   // sent to the OWNER's own number, so customer consent does not apply
             }
         });
+    }
+
+    private String adminMessage(Appointment a, String kind) {
+        String price = a.getPriceSnapshot() == null ? "?" : a.getPriceSnapshot().setScale(2, java.math.RoundingMode.HALF_UP).toPlainString();
+        return switch (kind) {
+            case "NEW_BOOKING" -> adminSummary(a) + (a.getPaymentMethod() == PaymentMethod.ONLINE_CARD ? " Will pay online by card." : " Pays at the salon.");
+            case "CUSTOMER_CANCELLED" -> "Cancelled by customer %s: %s, %s, %s.%s".formatted(a.getReferenceNumber(), a.getCustomer().getFullName(),
+                    a.getService().getName(), whenText(a), a.getPaymentStatus() == PaymentStatus.REFUND_DUE ? " REFUND DUE: $" + price + " was paid online." : "");
+            case "PAYMENT_RECEIVED" -> "Payment received %s: $%s paid online by card by %s for %s.".formatted(a.getReferenceNumber(), price, a.getCustomer().getFullName(), a.getService().getName());
+            case "REFUND_DUE" -> "REFUND DUE %s: %s paid $%s online but the booking is cancelled. Refund it in Stripe, then mark it refunded in Appointments."
+                    .formatted(a.getReferenceNumber(), a.getCustomer().getFullName(), price);
+            case "PAYMENT_MISMATCH" -> "Payment problem %s: an online payment did not match the booking price and was not recorded. Please check Stripe.".formatted(a.getReferenceNumber());
+            default -> null;
+        };
+    }
+
+    private String whenText(Appointment a) {
+        ZonedDateTime local = a.getStartAt().atZone(props.timezone());
+        return DateTimeFormatter.ofPattern("EEE MMM d", Locale.US).format(local) + " at " + TIME.format(local);
     }
 
     private String adminSummary(Appointment a) {
@@ -189,7 +214,7 @@ public class NotificationServiceImpl implements NotificationService {
     // ---- message content
     public static String dedupeKey(Appointment a, SmsMessageType type) {
         return switch (type) {
-            case BOOKED, CONFIRMED, CANCELLED, ADMIN_NEW_BOOKING -> type + ":" + a.getId();
+            case BOOKED, CONFIRMED, CANCELLED, ADMIN_NEW_BOOKING, ADMIN_ALERT -> type + ":" + a.getId();
             case RESCHEDULED, REMINDER -> type + ":" + a.getId() + ":" + a.getStartAt().getEpochSecond();
         };
     }
@@ -202,7 +227,7 @@ public class NotificationServiceImpl implements NotificationService {
         String service = a.getService().getName();
         String phone = settings.getContact().phone();
         return switch (type) {
-            case ADMIN_NEW_BOOKING -> adminSummary(a);
+            case ADMIN_NEW_BOOKING, ADMIN_ALERT -> adminSummary(a);
             case BOOKED -> "Hi %s, we received your appointment request at Kahvi Hair Salon for %s at %s. Service: %s. Reference: %s. We will confirm it shortly. Reply STOP to opt out."
                     .formatted(name, date, time, service, a.getReferenceNumber());
             case CONFIRMED -> "Hi %s, your appointment at Kahvi Hair Salon is confirmed for %s at %s. Service: %s. We look forward to seeing you!"

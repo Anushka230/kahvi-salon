@@ -4,6 +4,7 @@ import com.kahvi.salon.config.AppProperties;
 import com.kahvi.salon.exception.ApiException;
 import com.kahvi.salon.exception.NotFoundException;
 import com.kahvi.salon.service.NotificationService;
+import com.kahvi.salon.service.PaymentService;
 import io.swagger.v3.oas.annotations.Hidden;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -25,8 +26,10 @@ public class CronController {
 
     private final NotificationService notifications;
     private final AppProperties.Cron cron;
+    private final PaymentService payments;
 
-    public CronController(NotificationService notifications, AppProperties.Cron cron) {
+    public CronController(NotificationService notifications, AppProperties.Cron cron, PaymentService payments) {
+        this.payments = payments;
         this.notifications = notifications;
         this.cron = cron;
     }
@@ -38,6 +41,6 @@ public class CronController {
         byte[] expected = ("Bearer " + secret).getBytes(StandardCharsets.UTF_8);
         byte[] given = authorization == null ? new byte[0] : authorization.getBytes(StandardCharsets.UTF_8);
         if (!MessageDigest.isEqual(expected, given)) throw new ApiException(HttpStatus.UNAUTHORIZED, "Unauthorized");
-        return Map.of("reminders", notifications.sendDueReminders(), "retried", notifications.retryFailed());
+        return Map.of("reminders", notifications.sendDueReminders(), "retried", notifications.retryFailed(), "expiredHolds", payments.expireStaleHolds());
     }
 }

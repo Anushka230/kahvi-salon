@@ -5,6 +5,7 @@
   <button type="button" role="tab" [class.is-active]="tab() === 'booking'" (click)="tab.set('booking')">Booking rules</button>
   <button type="button" role="tab" [class.is-active]="tab() === 'contact'" (click)="tab.set('contact')">Contact details</button>
   <button type="button" role="tab" [class.is-active]="tab() === 'alerts'" (click)="tab.set('alerts')">New-booking alerts</button>
+  <button type="button" role="tab" [class.is-active]="tab() === 'payments'" (click)="tab.set('payments')">Online payments</button>
   <button type="button" role="tab" [class.is-active]="tab() === 'sms'" (click)="tab.set('sms')">SMS</button>
 </div>
 <app-alert [message]="error()" />
@@ -86,6 +87,22 @@
         <div class="field" style="max-width:320px"><label for="al-phone">Your mobile number</label><input id="al-phone" type="tel" formControlName="phone" placeholder="(630) 555-0100"><span class="field__hint">Leave empty to use the dashboard bell only.</span></div>
         <button class="btn btn--primary btn--sm" type="submit">Save alert settings</button>
       </form>
+    </div>
+  }
+  @case ('payments') {
+    <div class="panel">
+      <h2>Online payments (Stripe)</h2>
+      <p>Status: <strong>{{ paymentsProvider() === 'STRIPE' ? 'Stripe is connected' : paymentsProvider() === 'MOCK' ? 'Test mode (mock gateway, no real money)' : 'Not connected: customers can only pay at the salon' }}</strong></p>
+      <p class="muted">When connected, customers can choose <em>Pay online by card</em> at booking for any service that has a price. Card details are handled entirely by Stripe. Payments appear on each appointment under <strong>Appointments → Payment</strong>, and count toward revenue.</p>
+      @if (paymentsProvider() === 'NONE') {
+        <h3>How to turn it on</h3>
+        <ol class="muted">
+          <li>Create a Stripe account at stripe.com and copy your <strong>secret key</strong> (start with a test key, <code>sk_test_…</code>).</li>
+          <li>In Stripe → Developers → Webhooks, add the endpoint <code>https://&lt;your-backend&gt;/api/payments/stripe/webhook</code> for the events <code>checkout.session.completed</code> and <code>checkout.session.expired</code>, and copy its <strong>signing secret</strong> (<code>whsec_…</code>).</li>
+          <li>Set <code>STRIPE_SECRET_KEY</code>, <code>STRIPE_WEBHOOK_SECRET</code> and <code>APP_BASE_URL</code> (your website address) on the backend and redeploy. These are never entered here.</li>
+        </ol>
+      }
+      <p class="muted" style="font-size:.85rem">If a customer who paid online cancels, the appointment is flagged <strong>Refund due</strong>. Refund them in your Stripe dashboard, then click <strong>Mark refunded</strong> on the appointment.</p>
     </div>
   }
   @case ('sms') {

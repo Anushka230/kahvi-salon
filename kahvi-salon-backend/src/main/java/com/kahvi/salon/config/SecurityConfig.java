@@ -46,7 +46,8 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/services", "/api/services/*", "/api/service-categories",
                         "/api/staff", "/api/gallery", "/api/reviews", "/api/settings/**", "/api/public/**",
                         "/api/appointments/availability", "/api/appointments/*").permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/appointments", "/api/appointments/*/cancel", "/api/contact").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/appointments", "/api/appointments/*/cancel", "/api/appointments/*/checkout", "/api/contact",
+                        "/api/payments/stripe/webhook", "/api/payments/mock/complete").permitAll()
                 .anyRequest().denyAll())
             .addFilterBefore(rateLimitFilter, UsernamePasswordAuthenticationFilter.class)
             .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);

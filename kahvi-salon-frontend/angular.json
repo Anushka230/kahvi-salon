@@ -36,8 +36,7 @@
               "src/styles.scss"
             ]
           },
-          "configurations": {
-            "production": {
+          "configurations": { "live": { "optimization": false, "extractLicenses": false, "sourceMap": true, "fileReplacements": [ { "replace": "src/environments/environment.ts", "with": "src/environments/environment.live.ts" } ] }, "production": {
               "fileReplacements": [
                 {
                   "replace": "src/environments/environment.ts",
@@ -69,6 +68,9 @@
         "serve": {
           "builder": "@angular/build:dev-server",
           "configurations": {
+            "live": {
+              "buildTarget": "kahvi-salon-frontend:build:live"
+            },
             "production": {
               "buildTarget": "kahvi-salon-frontend:build:production"
             },
@@ -105,3 +107,4 @@
     }
   }
 }
+
