@@ -5,7 +5,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   AdminAppointment, AppointmentStatus, BookingSettings, BusinessHours, Category, ContactMessage, ContactSettings,
-  DashboardSummary, GalleryCategory, GalleryPhoto, Holiday, Page, ServiceItem, SmsLog, SmsSettings, StaffMember,
+  DashboardSummary, GalleryCategory, GalleryPhoto, Holiday, Page, Review, ServiceItem, SmsLog, SmsSettings, StaffMember,
 } from '../models/api.models';
 
 export interface AppointmentFilter {
@@ -79,6 +79,14 @@ export class AdminApi {
   saveContactSettings(c: ContactSettings): Observable<ContactSettings> { return this.http.put<ContactSettings>(this.base + '/settings/contact', c); }
   smsSettings(): Observable<SmsSettings> { return this.http.get<SmsSettings>(this.base + '/settings/sms'); }
   saveSmsSettings(s: SmsSettings): Observable<SmsSettings> { return this.http.put<SmsSettings>(this.base + '/settings/sms', { enabled: s.enabled, reminderHours: s.reminderHours }); }
+
+  // reviews
+  reviews(): Observable<Review[]> { return this.http.get<Review[]>(this.base + '/reviews'); }
+  saveReview(r: { id?: string; authorName: string; rating: number; text: string; source: string | null; published: boolean }): Observable<Review> {
+    const body = { authorName: r.authorName, rating: r.rating, text: r.text, source: r.source, published: r.published };
+    return r.id ? this.http.put<Review>(this.base + '/reviews/' + r.id, body) : this.http.post<Review>(this.base + '/reviews', body);
+  }
+  deleteReview(id: string): Observable<void> { return this.http.delete<void>(this.base + '/reviews/' + id); }
 
   // inbox
   messages(): Observable<ContactMessage[]> { return this.http.get<ContactMessage[]>(this.base + '/contact-messages'); }

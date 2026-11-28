@@ -21,6 +21,7 @@ export const routes: Routes = [
       { path: 'services', title: 'Services | Admin', loadComponent: () => import('./features/admin/services/admin-services').then((m) => m.AdminServices) },
       { path: 'staff', title: 'Staff | Admin', loadComponent: () => import('./features/admin/staff/admin-staff').then((m) => m.AdminStaff) },
       { path: 'gallery', title: 'Gallery | Admin', loadComponent: () => import('./features/admin/gallery/admin-gallery').then((m) => m.AdminGallery) },
+      { path: 'reviews', title: 'Reviews | Admin', loadComponent: () => import('./features/admin/reviews/admin-reviews').then((m) => m.AdminReviews) },
       { path: 'settings', title: 'Settings | Admin', loadComponent: () => import('./features/admin/settings/admin-settings').then((m) => m.AdminSettings) },
       { path: 'inbox', title: 'Messages & SMS | Admin', loadComponent: () => import('./features/admin/inbox/admin-inbox').then((m) => m.AdminInbox) },
     ],

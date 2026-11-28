@@ -10,6 +10,7 @@
     </div>
 
     @if (state(); as s) {
+      @if (s.status === 'ready' && hasSamples(s.data)) { <p class="alert alert--info sample-note" role="note">Sample stock photos are shown here until the salon adds its own work.</p> }
       @if (s.status === 'loading') { <div class="spinner" role="status" aria-label="Loading photos"></div> }
       @if (s.status === 'error') { <div class="alert alert--error" role="alert">{{ s.message }}</div> }
       @if (s.status === 'ready') {

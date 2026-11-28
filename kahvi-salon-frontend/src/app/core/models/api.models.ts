@@ -130,3 +130,5 @@ export interface SmsLog {
 }
 export interface AuthUser { id: string; email: string; fullName: string; role: 'ADMIN' | 'STAFF'; }
 export interface AuthResponse { token: string; expiresAt: string; user: AuthUser; }
+
+export interface Review { id: string; authorName: string; rating: number; text: string; source: string | null; published: boolean; createdAt: string; }

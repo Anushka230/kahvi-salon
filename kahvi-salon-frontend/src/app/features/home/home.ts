@@ -18,6 +18,9 @@ export class Home {
   protected readonly store = inject(SalonStore);
   protected readonly services = loadable(this.api.services());
   protected readonly gallery = loadable(this.api.gallery());
+  protected readonly reviews = loadable(this.api.reviews());
+
+  protected stars(n: number): string { return '★'.repeat(n) + '☆'.repeat(5 - n); }
 
   protected readonly features = [
     { icon: '01', title: 'Personalized consultations', text: 'We listen first, then recommend a look that suits your hair, your routine and your style.' },

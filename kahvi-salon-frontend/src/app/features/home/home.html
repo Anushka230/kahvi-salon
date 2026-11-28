@@ -70,17 +70,31 @@
     <div class="section__head">
       <span class="eyebrow">Kind words</span>
       <h2>Customer Reviews</h2>
-      <p class="lead">We will share verified customer reviews here.</p>
     </div>
-    <div class="grid grid--3">
-      @for (r of reviewPlaceholders; track r) {
-        <figure class="review" style="margin:0">
-          <div class="review__mark" aria-hidden="true">&ldquo;</div>
-          <p class="muted">Placeholder: a real, verified customer review will appear here.</p>
-          <span class="review__tag">Placeholder - not a real review</span>
-        </figure>
+    @if (reviews(); as r) {
+      @if (r.status === 'ready' && r.data.length) {
+        <div class="grid grid--3">
+          @for (rv of r.data; track rv.id) {
+            <figure class="review" style="margin:0">
+              <div class="review__stars" role="img" [attr.aria-label]="rv.rating + ' out of 5 stars'">{{ stars(rv.rating) }}</div>
+              <blockquote style="margin:.6rem 0 1rem"><p>{{ rv.text }}</p></blockquote>
+              <figcaption class="muted">{{ rv.authorName }}@if (rv.source) { &middot; via {{ rv.source }} }</figcaption>
+            </figure>
+          }
+        </div>
+      } @else if (r.status !== 'loading') {
+        <p class="lead center">We will share verified customer reviews here.</p>
+        <div class="grid grid--3">
+          @for (p of reviewPlaceholders; track p) {
+            <figure class="review" style="margin:0">
+              <div class="review__mark" aria-hidden="true">&ldquo;</div>
+              <p class="muted">Placeholder: a real, verified customer review will appear here.</p>
+              <span class="review__tag">Placeholder - not a real review</span>
+            </figure>
+          }
+        </div>
       }
-    </div>
+    }
   </div>
 </section>
 

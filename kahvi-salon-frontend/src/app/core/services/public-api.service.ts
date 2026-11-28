@@ -5,7 +5,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   Availability, AppointmentView, BookingRequest, BusinessHours, Category, ContactRequest, GalleryCategory, GalleryPhoto,
-  Holiday, PublicSettings, ServiceItem, StaffMember,
+  Holiday, PublicSettings, Review, ServiceItem, StaffMember,
 } from '../models/api.models';
 
 /** All public (unauthenticated) endpoints. Components never build URLs themselves. */
@@ -23,6 +23,8 @@ export class PublicApi {
     if (category) params = params.set('category', category);
     return this.http.get<GalleryPhoto[]>(this.base + '/gallery', { params });
   }
+
+  reviews(): Observable<Review[]> { return this.http.get<Review[]>(this.base + '/reviews'); }
 
   settings(): Observable<PublicSettings> { return this.http.get<PublicSettings>(this.base + '/settings/public'); }
   businessHours(): Observable<BusinessHours> { return this.http.get<BusinessHours>(this.base + '/settings/business-hours'); }

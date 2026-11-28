@@ -32,5 +32,8 @@ export class Gallery {
     return sel === 'ALL' ? photos : photos.filter((p) => p.category === sel);
   }
 
+  /** Bundled sample photos live under /images/; the notice disappears once the owner replaces them. */
+  protected hasSamples(photos: GalleryPhoto[]): boolean { return photos.some((p) => p.imageUrl.startsWith('/images/')); }
+
   protected label(c: GalleryCategory): string { return CATEGORY_LABELS[c]; }
 }
