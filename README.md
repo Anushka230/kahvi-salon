@@ -34,6 +34,18 @@ Two independent apps that talk only over REST. All business times use **America/
 - **Waxing** is not listed (only add it in Admin → Services once the salon confirms it).
 - **About page** copy is deliberately generic; no history/qualifications were invented.
 
+## Screenshots
+
+| Login (customer, staff and admin) | Customer dashboard |
+|---|---|
+| ![Login](docs/screenshots/login.png) | ![Dashboard](docs/screenshots/customer-dashboard.png) |
+
+| Booking with busy slots | Booking confirmation |
+|---|---|
+| ![Busy slots](docs/screenshots/booking-busy-slots.png) | ![Confirmation](docs/screenshots/booking-confirmation.png) |
+
+Where to find the login code: page in [`client/src/app/features/account/auth-page.ts`](client/src/app/features/account/auth-page.ts), merchant sign-in in [`client/src/app/features/admin/login/admin-login.ts`](client/src/app/features/admin/login/admin-login.ts), API in [`server/src/main/java/com/kahvi/salon/service/impl/AuthServiceImpl.java`](server/src/main/java/com/kahvi/salon/service/impl/AuthServiceImpl.java).
+
 ## Project layout
 
 ```
