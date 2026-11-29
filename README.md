@@ -92,7 +92,7 @@ cd kahvi-salon-frontend
 npm install
 npm start            # http://localhost:4200 (talks to http://localhost:8080/api, see src/environments)
 ```
-Admin: <http://localhost:4200/admin/login>.
+Merchant portal (separate site): `npm run start:merchant`, then <http://localhost:4300/admin/login>.
 
 ### 4. Or everything with Docker (untested here)
 ```bash
@@ -184,8 +184,30 @@ Swagger UI is enabled in all profiles; to hide it in production set `SPRINGDOC_A
 
 **Enable Stripe:** create a Stripe account; add a webhook endpoint `https://<backend>/api/payments/stripe/webhook` for `checkout.session.completed` and `checkout.session.expired`; then set `STRIPE_SECRET_KEY` (`sk_test_…` first), `STRIPE_WEBHOOK_SECRET` (`whsec_…`) and `APP_BASE_URL` (your website URL) on the backend and redeploy. Test with Stripe's test card `4242 4242 4242 4242`. Use test keys until you have verified the whole flow.
 
+## Two portals, one backend (customer site + merchant site)
+The web app is built as **two separate sites from one codebase**. They have different addresses and different code, and they stay in sync because both talk to the **same backend API and database**.
+
+| | Customer portal | Merchant portal |
+|---|---|---|
+| Who | Salon customers | The salon owner and staff |
+| Live address | https://kahvi-salon.vercel.app | https://kahvi-salon-merchant.vercel.app (sign in at `/admin/login`) |
+| Contains | Home, About, Services, Gallery, Contact, Booking, Payment, Find my appointment | Dashboard, Appointments, Customers, Services, Staff, Gallery, Reviews, Settings, Messages & SMS |
+| Admin code shipped? | **No** | n/a |
+| Customer pages shipped? | n/a | **No** (and `noindex`, so search engines skip it) |
+| Vercel project | `kahvi-salon` | `kahvi-salon-merchant` |
+| Build target | `npm run build:prod` | `npm run build:merchant` (`APP_TARGET=merchant`) |
+| Local dev | `npm start` (port 4200) | `npm run start:merchant` (port 4300) |
+
+**How they sync:** a booking, cancellation or payment on the customer site is written to the shared database by the backend, so the merchant site shows it immediately (and raises a bell alert). Changes the owner makes (services, prices, hours, staff) are what the customer site reads next. There is no copying between the sites.
+
+**Sessions are isolated:** the admin login token lives only on the merchant site's origin, so a customer's browser on the customer site never holds admin credentials.
+
+**Custom domains:** each Vercel project can have its own domain (e.g. `book.yoursalon.com` and `manage.yoursalon.com`). Then update `CUSTOMER_URL` / `MERCHANT_URL` (Vercel env vars on both projects), `APP_BASE_URL` and `CORS_ALLOWED_ORIGINS` (backend) and redeploy.
+
+**Env vars (public, per Vercel project):** `API_URL`, `MERCHANT_URL`, `CUSTOMER_URL` on both; `APP_TARGET=merchant` on the merchant project only. Local live-data mode: `npm run start:live` and `npm run start:merchant:live`.
+
 ## Current production setup (Vercel + Neon)
-- **Frontend:** Vercel project `kahvi-salon` (`kahvi-salon-frontend`), built with `API_URL` pointing at the backend.
+- **Frontends:** two Vercel projects built from `kahvi-salon-frontend`: `kahvi-salon` (customer) and `kahvi-salon-merchant` (merchant), see above.
 - **Backend:** Vercel project `kahvi-salon-api` (`kahvi-salon-backend`), deployed from its `Dockerfile` with Vercel's **Container runtime (beta)**. All settings are encrypted Vercel environment variables (see `kahvi-salon-backend/.env.example`).
 - **Database:** Neon PostgreSQL. Use the **direct** host (no `-pooler`) with `DB_SSLMODE=require`; Flyway needs session-level locks.
 - Deploy with the CLI: `vercel deploy --prod` inside each folder (frontend needs `--build-env API_URL=https://<backend>/api`).

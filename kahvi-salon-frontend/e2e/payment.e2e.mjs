@@ -5,6 +5,8 @@ import { chromium } from 'playwright-core';
 import fs from 'node:fs';
 
 const BASE = process.env.E2E_BASE_URL ?? 'http://localhost:4200';
+// The merchant portal is a SEPARATE site (own address); it shares the backend/database with the customer site.
+const MERCHANT = process.env.E2E_MERCHANT_URL ?? 'http://localhost:4300';
 const API = process.env.E2E_API_URL ?? 'http://localhost:8080/api';
 const EMAIL = process.env.E2E_ADMIN_EMAIL;
 const PASSWORD = process.env.E2E_ADMIN_PASSWORD;
@@ -92,11 +94,11 @@ try {
   await shot(page, 'p2-confirmation-paid');
 
   // ============================================================ 2. admin sees method + status + alert
-  await page.goto(BASE + '/admin/login');
+  await page.goto(MERCHANT + '/admin/login');
   await page.fill('#a-email', EMAIL); await page.fill('#a-pass', PASSWORD);
   await page.click('button:has-text("Sign in")');
   await page.waitForURL('**/admin/dashboard');
-  await page.goto(BASE + '/admin/appointments?q=' + ref1);
+  await page.goto(MERCHANT + '/admin/appointments?q=' + ref1);
   await page.waitForSelector('tr:has-text("' + ref1 + '")');
   const row1 = norm(await page.textContent('tr:has-text("' + ref1 + '")'));
   check('admin sees payment mode "Online card" and status PAID', row1.includes('Online card') && row1.includes('PAID') && row1.includes('via Online (card)'));
@@ -115,7 +117,7 @@ try {
   await page.waitForSelector('.alert--success');
   check('customer is told the salon will refund the online payment', (await page.textContent('.alert--success')).includes('refund'));
 
-  await page.goto(BASE + '/admin/appointments?q=' + ref1);
+  await page.goto(MERCHANT + '/admin/appointments?q=' + ref1);
   await page.waitForSelector('tr:has-text("' + ref1 + '") .badge--CANCELLED');
   const row2 = norm(await page.textContent('tr:has-text("' + ref1 + '")'));
   check('admin sees the booking as CANCELLED, by customer, with REFUND_DUE', row2.includes('CANCELLED') && row2.includes('by customer') && row2.includes('REFUND_DUE'));
@@ -152,7 +154,7 @@ try {
   check('pay-at-salon confirmation shows "Pay at the salon"', norm(await gp.textContent('.detail-list')).includes('Pay at the salon'), ref2);
   await guest.close();
 
-  await keep.goto(BASE + '/admin/appointments?q=' + ref2);
+  await keep.goto(MERCHANT + '/admin/appointments?q=' + ref2);
   await keep.waitForSelector('tr:has-text("' + ref2 + '")');
   const row3 = norm(await keep.textContent('tr:has-text("' + ref2 + '")'));
   check('admin sees payment mode "At the salon", UNPAID', row3.includes('At the salon') && row3.includes('UNPAID'));

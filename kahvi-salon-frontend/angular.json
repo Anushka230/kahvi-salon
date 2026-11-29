@@ -36,7 +36,19 @@
               "src/styles.scss"
             ]
           },
-          "configurations": { "live": { "optimization": false, "extractLicenses": false, "sourceMap": true, "fileReplacements": [ { "replace": "src/environments/environment.ts", "with": "src/environments/environment.live.ts" } ] }, "production": {
+          "configurations": {
+            "live": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true,
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.live.ts"
+                }
+              ]
+            },
+            "production": {
               "fileReplacements": [
                 {
                   "replace": "src/environments/environment.ts",
@@ -61,6 +73,69 @@
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true
+            },
+            "merchant": {
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.prod.ts"
+                },
+                {
+                  "replace": "src/app/app.routes.ts",
+                  "with": "src/app/app.routes.merchant.ts"
+                }
+              ],
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "500kB",
+                  "maximumError": "1MB"
+                },
+                {
+                  "type": "anyComponentStyle",
+                  "maximumWarning": "4kB",
+                  "maximumError": "8kB"
+                }
+              ],
+              "outputHashing": "all",
+              "index": {
+                "input": "src/index.merchant.html",
+                "output": "index.html"
+              }
+            },
+            "merchant-dev": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true,
+              "fileReplacements": [
+                {
+                  "replace": "src/app/app.routes.ts",
+                  "with": "src/app/app.routes.merchant.ts"
+                }
+              ],
+              "index": {
+                "input": "src/index.merchant.html",
+                "output": "index.html"
+              }
+            },
+            "merchant-live": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true,
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.live.ts"
+                },
+                {
+                  "replace": "src/app/app.routes.ts",
+                  "with": "src/app/app.routes.merchant.ts"
+                }
+              ],
+              "index": {
+                "input": "src/index.merchant.html",
+                "output": "index.html"
+              }
             }
           },
           "defaultConfiguration": "production"
@@ -76,6 +151,12 @@
             },
             "development": {
               "buildTarget": "kahvi-salon-frontend:build:development"
+            },
+            "merchant-dev": {
+              "buildTarget": "kahvi-salon-frontend:build:merchant-dev"
+            },
+            "merchant-live": {
+              "buildTarget": "kahvi-salon-frontend:build:merchant-live"
             }
           },
           "defaultConfiguration": "development"
@@ -107,4 +188,3 @@
     }
   }
 }
-

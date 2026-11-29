@@ -5,6 +5,8 @@ import { chromium } from 'playwright-core';
 import fs from 'node:fs';
 
 const BASE = process.env.E2E_BASE_URL ?? 'http://localhost:4200';
+// The merchant portal is a SEPARATE site (own address); it shares the backend/database with the customer site.
+const MERCHANT = process.env.E2E_MERCHANT_URL ?? 'http://localhost:4300';
 const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL;
 const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD;
 const CHROME =
@@ -58,6 +60,13 @@ try {
   await page.click('button:has-text("Send message")');
   check('contact form validation shows errors', (await page.locator('.field__error').count()) >= 2);
   await shot(page, '03-contact');
+
+  await page.goto(BASE + '/admin/login');
+  await page.waitForSelector('text=Page not found');
+  check('the customer site has no admin login (it lives on the merchant portal)', true);
+  await page.goto(MERCHANT + '/');
+  await page.waitForURL('**/admin/login**');
+  check('the merchant portal root sends signed-out visitors to its login', true);
 
   // ---------------------------------------------------------------- booking wizard
   await page.goto(BASE + '/book');
@@ -119,7 +128,7 @@ try {
   check('lookup with the correct phone shows the appointment', (await page.textContent('.confirm-card')).includes(ref));
 
   // ---------------------------------------------------------------- admin protection + login
-  await page.goto(BASE + '/admin/appointments');
+  await page.goto(MERCHANT + '/admin/appointments');
   await page.waitForURL('**/admin/login**');
   check('admin route redirects to login when signed out', page.url().includes('/admin/login'));
   await page.fill('#a-email', ADMIN_EMAIL);
@@ -154,7 +163,7 @@ try {
   await page.waitForSelector('tr:has-text("' + ref + '")');
   check('clicking the alert opens that booking', true);
 
-  await page.goto(BASE + '/admin/customers');
+  await page.goto(MERCHANT + '/admin/customers');
   await page.waitForSelector('table.data');
   await page.fill('#cu-q', 'E2E Customer');
   await page.click('button:has-text("Search")');
@@ -170,21 +179,21 @@ try {
   await shot(page, '07c-admin-customer');
 
   // ---------------------------------------------------------------- SMS log (mock provider)
-  await page.goto(BASE + '/admin/inbox');
+  await page.goto(MERCHANT + '/admin/inbox');
   await page.click('button:has-text("SMS log")');
   await page.waitForSelector('table.data tr:has-text("' + ref + '")');
   const rows = await page.locator('tr:has-text("' + ref + '")').allTextContents();
   check('SMS log has BOOKED and CONFIRMED entries', rows.some((r) => r.includes('BOOKED')) && rows.some((r) => r.includes('CONFIRMED')));
   await shot(page, '08-admin-sms');
 
-  await page.goto(BASE + '/admin/dashboard');
+  await page.goto(MERCHANT + '/admin/dashboard');
   await page.waitForSelector('.stat');
   check('dashboard shows 8 stat tiles', (await page.locator('.stat').count()) === 8);
   await shot(page, '09-admin-dashboard');
 
   await page.click('button:has-text("Sign out")');
   await page.waitForURL('**/admin/login**');
-  await page.goto(BASE + '/admin/dashboard');
+  await page.goto(MERCHANT + '/admin/dashboard');
   await page.waitForURL('**/admin/login**');
   check('signing out re-protects admin routes', true);
 

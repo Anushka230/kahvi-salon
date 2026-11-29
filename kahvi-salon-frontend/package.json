@@ -9,7 +9,10 @@
     "test": "ng test",
     "e2e": "node e2e/booking.e2e.mjs",
     "build:prod": "node scripts/set-api-url.mjs && ng build",
-    "start:live": "ng serve --configuration live"
+    "start:live": "ng serve --configuration live",
+    "start:merchant": "ng serve --configuration merchant-dev --port 4300",
+    "start:merchant:live": "ng serve --configuration merchant-live --port 4300",
+    "build:merchant": "node scripts/set-api-url.mjs && ng build --configuration merchant"
   },
   "prettier": {
     "printWidth": 100,
