@@ -26,9 +26,10 @@ import { GoogleButton } from '../../shared/components/google-button';
         <div class="auth-logo" aria-hidden="true">K</div>
         <h1>{{ register ? 'Join Our Community' : 'Welcome Back' }}</h1>
         <p class="muted center" style="margin:.4rem 0 1.4rem">
-          @if (register) { Already a member? <a routerLink="/login">Sign in</a> }
-          @else { Or <a routerLink="/register">Start your journey with us</a> }
+          @if (register) { Already a member? <a routerLink="/login" [queryParams]="retQuery">Sign in</a> }
+          @else { Or <a routerLink="/register" [queryParams]="retQuery">Start your journey with us</a> }
         </p>
+        @if (booking) { <p class="alert alert--info" role="status">Please sign in or create an account to book your appointment. It only takes a moment, and you will come straight back to booking.</p> }
 
         <app-alert [message]="error()" />
         <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
@@ -116,6 +117,10 @@ export class AuthPage {
   private readonly redirect = inject(Redirector);
 
   protected readonly register = this.route.snapshot.data['mode'] === 'register';
+  private readonly returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
+  /** Sent here by the Book Appointment button: keep the target through sign-in / sign-up. */
+  protected readonly booking = !!this.returnUrl && this.returnUrl.startsWith('/book');
+  protected readonly retQuery = this.returnUrl ? { returnUrl: this.returnUrl } : {};
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly forgot = signal(false);

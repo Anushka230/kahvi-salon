@@ -41,7 +41,8 @@ export interface StaffMember {
 }
 
 export interface Slot { startsAt: string; label: string; }
-export interface Availability { date: string; open: boolean; message: string | null; slots: Slot[]; }
+export interface Availability { date: string; open: boolean; message: string | null; slots: Slot[]; busy?: Slot[]; }
+export interface CustomerNotification { type: string; message: string; referenceNumber: string; createdAt: string; }
 
 export interface BookingRequest {
   serviceId: string;

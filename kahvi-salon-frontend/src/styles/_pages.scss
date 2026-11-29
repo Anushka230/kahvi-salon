@@ -151,3 +151,9 @@
 .team-card__role { color: var(--champagne-dark); margin: 0 0 1rem; }
 .cta-join { background: var(--cream); }
 .nav__btn { background: none; border: 0; cursor: pointer; font: inherit; }
+
+.slot--busy { background: #efeae4; color: #a89c90; border-style: dashed; cursor: not-allowed; text-decoration: line-through; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.slot--busy small { text-decoration: none; font-size: .65rem; letter-spacing: .06em; text-transform: uppercase; }
+.slot--busy:hover { background: #efeae4; }
+.notif { padding: .85rem 1.4rem; border-bottom: 1px solid var(--line); }
+.notif small { color: var(--brown-soft); }

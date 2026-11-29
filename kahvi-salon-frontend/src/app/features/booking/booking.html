@@ -59,12 +59,18 @@
                     @else {
                       <h3>{{ pickedDayLabel() }}</h3>
                       @if (slotsLoading()) { <div class="spinner" role="status" aria-label="Loading times"></div> }
-                      @else if (slots().length) {
-                        <div class="slots" role="group" aria-label="Available times">
-                          @for (s of slots(); track s.startsAt) {
-                            <button type="button" class="slot" [class.is-selected]="selectedSlot()?.startsAt === s.startsAt" [attr.aria-pressed]="selectedSlot()?.startsAt === s.startsAt" (click)="selectedSlot.set(s)">{{ s.label }}</button>
+                      @else if (daySlots().length) {
+                        <div class="slots" role="group" aria-label="Times">
+                          @for (s of daySlots(); track s.startsAt) {
+                            @if (s.busy) {
+                              <button type="button" class="slot slot--busy" disabled aria-disabled="true" title="Already booked">{{ s.label }}<small>Busy</small></button>
+                            } @else {
+                              <button type="button" class="slot" [class.is-selected]="selectedSlot()?.startsAt === s.startsAt" [attr.aria-pressed]="selectedSlot()?.startsAt === s.startsAt" (click)="selectedSlot.set(s)">{{ s.label }}</button>
+                            }
                           }
                         </div>
+                        @if (busySlots().length) { <p class="muted" style="font-size:.82rem;margin-top:.6rem">Greyed-out times are already booked and cannot be selected.</p> }
+                        @if (!slots().length) { <p class="empty">{{ slotsMessage() }}</p> }
                       } @else { <p class="empty">{{ slotsMessage() }}</p> }
                     }
                   </div>
@@ -105,17 +111,17 @@
                         </label>
                         <label class="option-card" [class.is-selected]="form.controls.paymentMethod.value === 'ONLINE_CARD'">
                           <input class="sr-only" type="radio" formControlName="paymentMethod" value="ONLINE_CARD" id="pay-online">
-                          <strong>Pay online by card</strong><small>Secure checkout by Stripe. We never see your card details.</small>
+                          <strong>Pay online by card</strong><small>@if (store.settings()?.paymentsProvider === 'MOCK') { Demo payment: use any test details, no real money moves. } @else { Secure checkout. We never see your card details. }</small>
                         </label>
                       </div>
                       @if (form.controls.paymentMethod.value === 'ONLINE_CARD') {
-                        <p class="muted" style="font-size:.85rem;margin-top:.6rem">After you confirm, you will be taken to Stripe to pay. Your time is held for 35 minutes while you pay.</p>
+                        <p class="muted" style="font-size:.85rem;margin-top:.6rem">After you confirm, you will be taken to the payment page. Your time is held for 35 minutes while you pay.</p>
                       }
                     </fieldset>
                   }
                   <label class="checkbox">
                     <input type="checkbox" formControlName="smsConsent" id="b-sms">
-                    <span>Yes, text me about my appointment. I agree to receive SMS messages from Kahvi Beauty Salon (booking, confirmation, changes and a reminder the day before). Message frequency varies. Message and data rates may apply. Reply STOP to opt out. Consent is not a condition of booking.</span>
+                    <span>Yes, text me about my appointment. I agree to receive SMS messages from Kahvi Beauty Salon (booking, confirmation, changes and a reminder 5 hours before your visit). Message frequency varies. Message and data rates may apply. Reply STOP to opt out. Consent is not a condition of booking.</span>
                   </label>
                   <p class="muted" style="font-size:.85rem">{{ store.settings()?.booking?.cancellationPolicyText }}</p>
                 </form>

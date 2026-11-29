@@ -25,7 +25,11 @@ public class MeController {
     private final AppointmentRepository appointments;
     private final AppointmentMapper mapper;
 
-    public MeController(UserRepository users, AppointmentRepository appointments, AppointmentMapper mapper) {
+    private final com.kahvi.salon.repository.CustomerNotificationRepository notifications;
+
+    public MeController(UserRepository users, AppointmentRepository appointments, AppointmentMapper mapper,
+                        com.kahvi.salon.repository.CustomerNotificationRepository notifications) {
+        this.notifications = notifications;
         this.users = users;
         this.appointments = appointments;
         this.mapper = mapper;
@@ -42,6 +46,19 @@ public class MeController {
         u.setPhone(com.kahvi.salon.validation.PhoneNumbers.normalize(body.phone()));
         users.save(u);
         return new com.kahvi.salon.dto.UserResponse(u.getId(), u.getEmail(), u.getFullName(), u.getRole(), u.getPhone());
+    }
+
+    public record NotificationView(String type, String message, String referenceNumber, java.time.Instant createdAt) { }
+
+    /** Booking received / confirmed / changed / cancelled / reminder messages for this customer's bookings. */
+    @GetMapping("/notifications")
+    @Transactional(readOnly = true)
+    @Operation(summary = "My notifications")
+    public List<NotificationView> notifications(Authentication auth) {
+        User u = users.findByEmailIgnoreCase(auth.getName()).orElseThrow(() -> new BadCredentialsException("Unknown user"));
+        if (u.getPhone() == null) return List.of();
+        return notifications.forCustomer(u.getEmail(), u.getPhone(), org.springframework.data.domain.PageRequest.of(0, 30)).stream()
+                .map(n -> new NotificationView(n.getType(), n.getMessage(), n.getAppointment().getReferenceNumber(), n.getCreatedAt())).toList();
     }
 
     /** Bookings made with the same email AND phone number as this account (no one can see bookings by email alone). */

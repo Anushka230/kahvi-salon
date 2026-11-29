@@ -5,6 +5,7 @@ import com.kahvi.salon.dto.AdminNotifySettingsDto;
 import com.kahvi.salon.entity.*;
 import com.kahvi.salon.repository.AdminNotificationRepository;
 import com.kahvi.salon.repository.AppointmentRepository;
+import com.kahvi.salon.repository.CustomerNotificationRepository;
 import com.kahvi.salon.repository.SmsLogRepository;
 import com.kahvi.salon.service.NotificationService;
 import com.kahvi.salon.service.SettingsService;
@@ -37,6 +38,7 @@ public class NotificationServiceImpl implements NotificationService {
     private final AppointmentRepository appointments;
     private final SmsLogRepository logs;
     private final AdminNotificationRepository adminNotifications;
+    private final CustomerNotificationRepository customerNotifications;
     private final SmsService sms;
     private final SettingsService settings;
     private final SalonProperties props;
@@ -45,8 +47,10 @@ public class NotificationServiceImpl implements NotificationService {
 
     public NotificationServiceImpl(AppointmentRepository appointments, SmsLogRepository logs, SmsService sms,
                                    SettingsService settings, SalonProperties props, Clock clock,
-                                   PlatformTransactionManager txManager, AdminNotificationRepository adminNotifications) {
+                                   PlatformTransactionManager txManager, AdminNotificationRepository adminNotifications,
+                                   CustomerNotificationRepository customerNotifications) {
         this.adminNotifications = adminNotifications;
+        this.customerNotifications = customerNotifications;
         this.appointments = appointments;
         this.logs = logs;
         this.sms = sms;
@@ -63,6 +67,7 @@ public class NotificationServiceImpl implements NotificationService {
             Appointment a = appointments.findById(appointmentId).orElse(null);
             if (a == null) return;
             String key = dedupeKey(a, type);
+            addInApp(a, type, key);   // always shown in the customer's account, with or without SMS consent
             if (logs.existsByDedupeKey(key)) return;   // already sent / logged: never duplicate
 
             SmsLog entry = new SmsLog();
@@ -84,6 +89,17 @@ public class NotificationServiceImpl implements NotificationService {
             }
             logs.save(entry);
         });
+    }
+
+    private void addInApp(Appointment a, SmsMessageType type, String key) {
+        if (type == SmsMessageType.ADMIN_NEW_BOOKING || type == SmsMessageType.ADMIN_ALERT) return;
+        if (customerNotifications.existsByDedupeKey(key)) return;
+        CustomerNotification n = new CustomerNotification();
+        n.setAppointment(a);
+        n.setType(type.name());
+        n.setMessage(truncate(buildBody(a, type).replace(" Reply STOP to opt out.", "")));
+        n.setDedupeKey(key);
+        customerNotifications.save(n);
     }
 
     private void skip(SmsLog entry, String reason) {
@@ -239,8 +255,11 @@ public class NotificationServiceImpl implements NotificationService {
                     .formatted(name, date, time, service, phone);
             case RESCHEDULED -> "Hi %s, your appointment at Kahvi Beauty Salon has been rescheduled to %s at %s. Service: %s. See you then!"
                     .formatted(name, date, time, service);
-            case REMINDER -> "Reminder: Hi %s, you have an appointment at Kahvi Beauty Salon on %s at %s for %s. Need to change it? Call %s."
-                    .formatted(name, date, time, service, phone);
+            case REMINDER -> {
+                long hrs = Math.max(1, Math.round(Duration.between(clock.instant(), a.getStartAt()).toMinutes() / 60.0));
+                yield "Reminder: Hi %s, your appointment at Kahvi Beauty Salon starts in about %d hour%s (%s at %s) for %s. Need to change it? Call %s."
+                        .formatted(name, hrs, hrs == 1 ? "" : "s", date, time, service, phone);
+            }
         };
     }
 

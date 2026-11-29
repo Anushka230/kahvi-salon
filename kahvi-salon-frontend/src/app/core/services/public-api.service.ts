@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
 import {
-  Availability, AppointmentView, AuthUser, BookingRequest, BusinessHours, Category, ChatReply, CheckoutInfo, ContactRequest, GalleryCategory, GalleryPhoto,
+  Availability, AppointmentView, CustomerNotification, AuthUser, BookingRequest, BusinessHours, Category, ChatReply, CheckoutInfo, ContactRequest, GalleryCategory, GalleryPhoto,
   Holiday, PublicSettings, Review, ServiceItem, StaffMember,
 } from '../models/api.models';
 
@@ -64,6 +64,7 @@ export class PublicApi {
   sendContact(req: ContactRequest): Observable<void> { return this.http.post<void>(this.base + '/contact', req); }
 
   /** Needs a customer login (the auth interceptor attaches the token). */
+  myNotifications(): Observable<CustomerNotification[]> { return this.http.get<CustomerNotification[]>(this.base + '/me/notifications'); }
   myAppointments(): Observable<AppointmentView[]> { return this.http.get<AppointmentView[]>(this.base + '/me/appointments'); }
 
   setMyPhone(phone: string): Observable<AuthUser> { return this.http.put<AuthUser>(this.base + '/me/phone', { phone }); }

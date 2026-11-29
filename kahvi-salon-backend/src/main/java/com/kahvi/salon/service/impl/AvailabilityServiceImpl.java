@@ -60,12 +60,21 @@ public class AvailabilityServiceImpl implements AvailabilityService {
             candidates = staffRepo.findByActiveTrueOrderByFullNameAsc();
         }
         TreeSet<Instant> starts = new TreeSet<>();
-        for (Staff s : candidates) starts.addAll(startsFor(s, service, date, null));
+        TreeSet<Instant> all = new TreeSet<>();   // same rules but ignoring existing bookings: the difference is "busy"
+        for (Staff s : candidates) {
+            starts.addAll(startsFor(s, service, date, null, false));
+            all.addAll(startsFor(s, service, date, null, true));
+        }
+        all.removeAll(starts);
 
-        List<SlotResponse> slots = starts.stream()
-                .map(i -> new SlotResponse(i.atZone(props.timezone()).toOffsetDateTime(), LABEL.format(i.atZone(props.timezone()))))
-                .toList();
-        return new AvailabilityResponse(date, true, slots.isEmpty() ? "No times are available on this day." : null, slots);
+        List<SlotResponse> slots = starts.stream().map(this::slot).toList();
+        List<SlotResponse> busy = all.stream().map(this::slot).toList();
+        String message = slots.isEmpty() ? (busy.isEmpty() ? "No times are available on this day." : "Every time on this day is already booked. Please pick another day.") : null;
+        return new AvailabilityResponse(date, true, message, slots, busy);
+    }
+
+    private SlotResponse slot(Instant i) {
+        return new SlotResponse(i.atZone(props.timezone()).toOffsetDateTime(), LABEL.format(i.atZone(props.timezone())));
     }
 
     @Override
@@ -85,11 +94,11 @@ public class AvailabilityServiceImpl implements AvailabilityService {
     @Override
     public boolean isStartAvailable(Staff staff, SalonService service, Instant start, UUID ignoredAppointmentId) {
         LocalDate date = start.atZone(props.timezone()).toLocalDate();
-        return startsFor(staff, service, date, ignoredAppointmentId).contains(start);
+        return startsFor(staff, service, date, ignoredAppointmentId, false).contains(start);
     }
 
     /** All valid start instants for one specialist/service/date, reading live data. Assumes the date itself is bookable. */
-    private List<Instant> startsFor(Staff staff, SalonService service, LocalDate date, UUID ignoredAppointmentId) {
+    private List<Instant> startsFor(Staff staff, SalonService service, LocalDate date, UUID ignoredAppointmentId, boolean ignoreBookings) {
         int dow = date.getDayOfWeek().getValue();
         BusinessHours hours = hoursRepo.findByDayOfWeek(dow).orElse(null);
         if (hours == null || hours.isClosed() || hours.getOpenTime() == null) return List.of();
@@ -104,7 +113,8 @@ public class AvailabilityServiceImpl implements AvailabilityService {
 
         Instant dayStart = date.atStartOfDay(props.timezone()).toInstant();
         Instant dayEnd = date.plusDays(1).atStartOfDay(props.timezone()).toInstant();
-        List<SlotCalculator.Busy> busy = appointments.findActiveOverlapping(staff.getId(), dayStart, dayEnd).stream()
+        List<SlotCalculator.Busy> busy = ignoreBookings ? List.<SlotCalculator.Busy>of()
+                : appointments.findActiveOverlapping(staff.getId(), dayStart, dayEnd).stream()
                 .filter(a -> ignoredAppointmentId == null || !a.getId().equals(ignoredAppointmentId))
                 .map(a -> new SlotCalculator.Busy(a.getStartAt(), a.getBlockedUntil())).toList();
 

@@ -30,8 +30,8 @@ public class SmsScheduler {
         if (n > 0) log.info("Released {} unpaid online booking(s)", n);
     }
 
-    /** Reminders go out ~24h (configurable) before the visit; the dedupe key makes repeated runs harmless. */
-    @Scheduled(initialDelayString = "PT1M", fixedDelayString = "PT10M")
+    /** Reminders go out 5h (configurable) before the visit; checked every 5 minutes. The dedupe key makes repeated runs harmless. */
+    @Scheduled(initialDelayString = "PT1M", fixedDelayString = "PT5M")
     public void sendReminders() {
         int n = notifications.sendDueReminders();
         if (n > 0) log.info("Processed {} reminder candidate(s)", n);

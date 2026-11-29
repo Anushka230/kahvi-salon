@@ -20,7 +20,7 @@ export const routes: Routes = [
       { path: 'account', title: 'My account | Kahvi Beauty Salon', canActivate: [customerGuard], loadComponent: () => import('./features/account/account').then((m) => m.Account) },
       { path: 'gallery', title: 'Gallery | Kahvi Beauty Salon', loadComponent: () => import('./features/gallery/gallery').then((m) => m.Gallery) },
       { path: 'contact', title: 'Contact Us | Kahvi Beauty Salon', loadComponent: () => import('./features/contact/contact').then((m) => m.Contact) },
-      { path: 'book', title: 'Book an Appointment | Kahvi Beauty Salon', loadComponent: () => import('./features/booking/booking').then((m) => m.Booking) },
+      { path: 'book', title: 'Book an Appointment | Kahvi Beauty Salon', canActivate: [customerGuard], loadComponent: () => import('./features/booking/booking').then((m) => m.Booking) },
       { path: 'booking/confirmation', title: 'Booking received | Kahvi Beauty Salon', loadComponent: () => import('./features/booking/confirmation').then((m) => m.Confirmation) },
       { path: 'pay/mock', title: 'Test payment | Kahvi Beauty Salon', loadComponent: () => import('./features/booking/mock-pay').then((m) => m.MockPay) },
       { path: 'appointment/lookup', title: 'Find my appointment | Kahvi Beauty Salon', loadComponent: () => import('./features/booking/lookup').then((m) => m.Lookup) },

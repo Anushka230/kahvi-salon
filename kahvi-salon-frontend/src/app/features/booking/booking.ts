@@ -50,6 +50,13 @@ export class Booking {
   protected readonly selectedDate = signal<string | null>(null);
   protected readonly selectedSlot = signal<Slot | null>(null);
   protected readonly slots = signal<Slot[]>([]);
+  protected readonly busySlots = signal<Slot[]>([]);
+  /** Free and busy times together, in clock order, so customers see what is taken (busy ones cannot be picked). */
+  protected readonly daySlots = computed(() => {
+    const free = this.slots().map((s) => ({ ...s, busy: false }));
+    const taken = this.busySlots().map((s) => ({ ...s, busy: true }));
+    return [...free, ...taken].sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+  });
   protected readonly slotsLoading = signal(false);
   protected readonly slotsMessage = signal<string | null>(null);
   protected readonly submitting = signal(false);
@@ -136,6 +143,7 @@ export class Booking {
     this.selectedDate.set(null);
     this.selectedSlot.set(null);
     this.slots.set([]);
+    this.busySlots.set([]);
     this.slotsMessage.set(null);
   }
 
@@ -155,11 +163,13 @@ export class Booking {
       next: (a) => {
         this.slotsLoading.set(false);
         this.slots.set(a.slots);
+        this.busySlots.set(a.busy ?? []);
         this.slotsMessage.set(a.slots.length ? null : a.message ?? 'No times are available on this day.');
       },
       error: (e: unknown) => {
         this.slotsLoading.set(false);
         this.slots.set([]);
+        this.busySlots.set([]);
         this.slotsMessage.set(problemMessage(e));
       },
     });

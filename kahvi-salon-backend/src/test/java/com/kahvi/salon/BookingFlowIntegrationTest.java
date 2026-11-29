@@ -323,10 +323,10 @@ class BookingFlowIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     void reminderJobSendsOncePerAppointmentEvenIfItRunsRepeatedly() throws Exception {
-        // an appointment ~20h from now, booked 3 days ago, confirmed
+        // an appointment ~4h from now (inside the 5-hour reminder window), booked 3 days ago, confirmed
         UUID customer = UUID.randomUUID();
         jdbc.update("INSERT INTO customers (id, full_name, email, phone, sms_consent) VALUES (?, 'Remy Inder', 'r@x.com', '+16305550188', true)", customer);
-        Instant start = Instant.now().plus(Duration.ofHours(20));
+        Instant start = Instant.now().plus(Duration.ofHours(4));
         jdbc.update("INSERT INTO appointments (reference_number, customer_id, service_id, staff_id, start_at, end_at, blocked_until, status, duration_minutes, sms_consent, created_at) " +
                         "VALUES ('KH-REMINDER', ?, ?, ?, ?, ?, ?, 'CONFIRMED', 30, true, now() - interval '3 days')",
                 customer, serviceId, staffA, java.sql.Timestamp.from(start), java.sql.Timestamp.from(start.plusSeconds(1800)), java.sql.Timestamp.from(start.plusSeconds(2400)));

@@ -2,7 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 
-import { AppointmentView } from '../../core/models/api.models';
+import { AppointmentView, CustomerNotification } from '../../core/models/api.models';
 import { AuthService } from '../../core/services/auth.service';
 import { PublicApi } from '../../core/services/public-api.service';
 import { problemMessage } from '../../core/util/errors';
@@ -44,6 +44,13 @@ import { Alert } from '../../shared/components/alert';
             <div class="stat"><div class="stat__label">Cancelled</div><div class="stat__value">{{ stats().cancelled }}</div></div>
           </div>
 
+          <div>
+          <div class="card" style="padding:0;margin-bottom:1.5rem">
+            <div style="padding:1rem 1.4rem;border-bottom:1px solid var(--line)"><h2 style="margin:0;font-size:1.5rem">Notifications</h2></div>
+            @for (n of notes(); track n.createdAt + n.type + n.referenceNumber) {
+              <div class="notif"><strong>{{ noteTitle(n.type) }}</strong><p style="margin:.2rem 0">{{ n.message }}</p><small>{{ n.referenceNumber }} &middot; {{ ago(n.createdAt) }}</small></div>
+            } @empty { <p class="muted" style="padding:1.2rem 1.4rem;margin:0">No notifications yet. You will get a message when your booking is received and confirmed, and a reminder 5 hours before your visit.</p> }
+          </div>
           <div class="card" style="padding:0">
             <div class="row" style="justify-content:space-between;align-items:center;padding:1rem 1.4rem;border-bottom:1px solid var(--line)">
               <h2 style="margin:0;font-size:1.5rem">Recent Activity</h2>
@@ -68,6 +75,7 @@ import { Alert } from '../../shared/components/alert';
                 </article>
               }
             }
+          </div>
           </div>
         </div>
       </div>
@@ -97,9 +105,23 @@ export class Account {
     };
   });
 
+  protected readonly notes = signal<CustomerNotification[]>([]);
+
   constructor() { this.load(); }
 
+  protected noteTitle(type: string): string {
+    return ({ BOOKED: 'Booking received', CONFIRMED: 'Booking confirmed', RESCHEDULED: 'Booking rescheduled', CANCELLED: 'Booking cancelled', REMINDER: 'Reminder: your visit is coming up' } as Record<string, string>)[type] ?? 'Update';
+  }
+  protected ago(iso: string): string {
+    const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+    if (m < 1) return 'just now';
+    if (m < 60) return m + ' min ago';
+    if (m < 1440) return Math.round(m / 60) + ' h ago';
+    return Math.round(m / 1440) + ' d ago';
+  }
+
   private load(): void {
+    this.api.myNotifications().subscribe({ next: (n) => this.notes.set(n), error: () => undefined });
     this.api.myAppointments().subscribe({
       next: (l) => { this.items.set(l); this.loaded.set(true); },
       error: (e: unknown) => { this.loaded.set(true); this.error.set(problemMessage(e)); },
