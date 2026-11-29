@@ -56,3 +56,8 @@ table.data tbody tr:hover { background: #fdfaf5; }
 .bell__item { display: flex; flex-direction: column; gap: .2rem; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); padding: .8rem 1rem; cursor: pointer; font: inherit; font-size: .88rem; color: inherit; }
 .bell__item:hover { background: #faf6f0; }
 .bell__item.is-unread { background: #fdf5e6; font-weight: 500; }
+
+.toast { position: fixed; right: 1.2rem; bottom: 1.2rem; z-index: 500; width: min(420px, calc(100vw - 2rem)); background: var(--brown); color: #fff; border-radius: var(--radius); box-shadow: var(--shadow-lg); padding: 1rem 1.2rem; display: flex; flex-direction: column; gap: 0.7rem; animation: fadeUp 0.35s ease both; border-left: 4px solid var(--champagne); }
+.toast__body { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.92rem; }
+.toast .btn--outline { color: #fff; border-color: rgba(255,255,255,0.6); }
+.toast .btn--outline:hover:not(:disabled) { background: #fff; color: var(--brown); }

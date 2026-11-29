@@ -101,3 +101,14 @@ input.invalid, select.invalid, textarea.invalid { border-color: var(--danger); }
 .badge--REFUND_DUE { background: #fbeeee; border-color: #e0b4b4; color: var(--danger); }
 .badge--REFUNDED { background: #e8f1fb; border-color: #b6cfe8; color: #1f4d80; }
 .option-card:focus-within { outline: 2px solid var(--champagne-dark); outline-offset: 2px; }
+
+.status-panel { border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem 1.2rem; margin: 1.2rem 0 0.4rem; background: var(--cream); }
+.status-panel__msg { margin: 0; font-weight: 500; }
+.status-panel--CONFIRMED { background: #e8f1fb; border-color: #b6cfe8; }
+.status-panel--COMPLETED { background: #eef7f0; border-color: #b9d8bf; }
+.status-panel--CANCELLED, .status-panel--NO_SHOW { background: #fbeeee; border-color: #e0b4b4; }
+.status-steps { display: flex; gap: 0.4rem; list-style: none; padding: 0; margin: 0 0 0.8rem; flex-wrap: wrap; }
+.status-steps li { display: flex; align-items: center; gap: 0.45rem; font-size: 0.78rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--brown-soft); padding-right: 0.8rem; }
+.status-steps li span { width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--beige); background: #fff; display: grid; place-items: center; font-size: 0.72rem; }
+.status-steps li.is-done { color: var(--brown); font-weight: 600; }
+.status-steps li.is-done span { background: var(--champagne); border-color: var(--champagne); }

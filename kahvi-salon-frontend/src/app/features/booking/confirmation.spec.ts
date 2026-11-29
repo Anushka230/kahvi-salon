@@ -1,6 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { fakeAsync, TestBed, tick } from '@angular/core/testing';
+import { discardPeriodicTasks, fakeAsync, flush, TestBed, tick } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 
 import { AppointmentView } from '../../core/models/api.models';
@@ -63,6 +63,8 @@ describe('Confirmation page (payment)', () => {
     expect(el.textContent).toContain('Booking & payment received');
     expect(el.textContent).not.toContain('Confirming your payment');
     expect(Array.from(el.querySelectorAll('button')).some((b) => b.textContent!.includes('Pay now'))).toBeFalse();
+    discardPeriodicTasks();
+    flush();
   }));
 
   it('explains an abandoned payment and offers to try again', () => {
@@ -72,6 +74,33 @@ describe('Confirmation page (payment)', () => {
     expect(el.textContent).toContain('Payment was not completed');
     expect(Array.from(el.querySelectorAll('button')).some((b) => b.textContent!.includes('Pay now'))).toBeTrue();
   });
+
+  it('shows the confirmation from the salon by itself, without reloading the page', fakeAsync(() => {
+    const { f, el, http } = setup({}, APPT({ paymentMethod: 'PAY_AT_SALON' }));
+    expect(el.textContent).toContain('Waiting for the salon to confirm');
+    tick(15000);
+    http.expectOne((r) => r.url.includes('/appointments/KH-ABCDEFGH')).flush(APPT({ paymentMethod: 'PAY_AT_SALON', status: 'CONFIRMED' }));
+    f.detectChanges();
+    expect(el.textContent).toContain('the salon confirmed your appointment');
+    expect(el.textContent).toContain('Confirmed by the salon');
+    expect(el.querySelector('.status-steps li:nth-child(2)')!.classList).toContain('is-done');
+    discardPeriodicTasks();
+    flush();
+  }));
+
+  it('tells the customer when the salon cancels or moves their appointment', fakeAsync(() => {
+    const { f, el, http } = setup({}, APPT({ paymentMethod: 'PAY_AT_SALON', status: 'CONFIRMED' }));
+    tick(15000);
+    http.expectOne((r) => r.url.includes('/appointments/KH-ABCDEFGH')).flush(APPT({ paymentMethod: 'PAY_AT_SALON', status: 'CONFIRMED', startsAt: '2030-01-08T11:30:00-06:00' }));
+    f.detectChanges();
+    expect(el.textContent).toContain('changed your appointment time');
+    tick(15000);
+    http.expectOne((r) => r.url.includes('/appointments/KH-ABCDEFGH')).flush(APPT({ paymentMethod: 'PAY_AT_SALON', status: 'CANCELLED', cancelledBy: 'ADMIN' }));
+    f.detectChanges();
+    expect(el.textContent).toContain('The salon cancelled this appointment');
+    discardPeriodicTasks();
+    flush();
+  }));
 
   it('shows a cancelled booking as cancelled, without a pay button', () => {
     const { el } = setup({}, APPT({ status: 'CANCELLED' }));

@@ -183,6 +183,33 @@ class PaymentFlowIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    void aCancellationInsideThePolicyWindowIsRefusedButTheSalonIsAlertedOnce() throws Exception {
+        String ref = body(book(pricedService, "6305550213", 0, null)).get("referenceNumber").asText();
+        jdbc.update("UPDATE salon_settings SET setting_value='9999' WHERE setting_key='cancellation.min_hours_before'");   // every booking is now "too late"
+
+        for (int i = 0; i < 2; i++) {
+            MvcResult r = mvc.perform(post("/api/appointments/" + ref + "/cancel").contentType(MediaType.APPLICATION_JSON).content("{\"phone\":\"6305550213\"}")).andReturn();
+            assertThat(r.getResponse().getStatus()).isEqualTo(422);
+            assertThat(r.getResponse().getContentAsString()).contains("let the salon know");
+        }
+        assertThat(adminAppointment(ref).get("status").asText()).isEqualTo("PENDING");   // not cancelled
+        JsonNode feed = adminFeed();
+        assertThat(feed.toString()).contains("CANCEL_REQUEST").contains("Cancellation REQUESTED " + ref);
+        assertThat(feed.get("unreadCount").asInt()).isEqualTo(2);   // the new booking + ONE cancellation request (repeat attempts do not spam)
+    }
+
+    @Test
+    void customerSeesWhoCancelledAndWhenItChanged() throws Exception {
+        String ref = body(book(pricedService, "6305550214", 0, null)).get("referenceNumber").asText();
+        String id = adminAppointment(ref).get("id").asText();
+        mvc.perform(put("/api/admin/appointments/" + id + "/cancel").header("Authorization", token).contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"stylist unavailable\"}")).andExpect(status().isOk());
+        JsonNode view = body(mvc.perform(get("/api/appointments/" + ref).param("phone", "6305550214")).andExpect(status().isOk()).andReturn());
+        assertThat(view.get("status").asText()).isEqualTo("CANCELLED");
+        assertThat(view.get("cancelledBy").asText()).isEqualTo("ADMIN");   // the customer page can say "the salon cancelled"
+        assertThat(view.get("updatedAt").isNull()).isFalse();
+    }
+
+    @Test
     void onlinePaymentIsRefusedForUnpricedServices() throws Exception {
         MvcResult r = book(unpricedService, "6305550205", 0, "ONLINE_CARD");
         assertThat(r.getResponse().getStatus()).isEqualTo(422);

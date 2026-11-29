@@ -24,6 +24,7 @@
         @if (returnedCancelled && needsPayment(a)) { <app-alert kind="warn" message="Payment was not completed. You can try again below, or choose to pay at the salon by calling us." /> }
         @if (checking()) { <app-alert kind="info" message="Confirming your payment…" /> }
         <app-alert [message]="error()" />
+        <app-alert kind="info" [message]="changeNotice()" />
 
         <app-appointment-details [a]="a" />
 

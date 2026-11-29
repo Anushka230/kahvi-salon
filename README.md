@@ -200,6 +200,11 @@ The web app is built as **two separate sites from one codebase**. They have diff
 
 **How they sync:** a booking, cancellation or payment on the customer site is written to the shared database by the backend, so the merchant site shows it immediately (and raises a bell alert). Changes the owner makes (services, prices, hours, staff) are what the customer site reads next. There is no copying between the sites.
 
+**Live updates between the portals (no page reloads):**
+- *Merchant -> customer:* when the salon confirms, reschedules, completes, marks no-show or cancels, a customer who has their booking open (confirmation page or "Find my appointment") sees it within ~15 s, with a plain-language banner ("the salon confirmed your appointment"), a progress tracker (Requested -> Confirmed -> Completed) and the new time/status. Customers who agreed to SMS also get a text for confirmations, changes and cancellations.
+- *Customer -> merchant:* a new booking, a customer cancellation, a late-cancellation request (inside the policy window the online cancel is refused, but the salon is alerted to call), a payment or a refund due raise a pop-up + beep + Alerts badge + tab title count, and the open Appointments/Customers lists refresh themselves. Owner SMS (if a number is set in Settings -> New-booking alerts) is sent for the same events.
+- Implemented with lightweight polling (15 s) so it works on serverless hosting; no WebSockets needed. Poll intervals: `ALERT_POLL_MS` (merchant) and `APPOINTMENT_POLL_MS` (customer).
+
 **Sessions are isolated:** the admin login token lives only on the merchant site's origin, so a customer's browser on the customer site never holds admin credentials.
 
 **Custom domains:** each Vercel project can have its own domain (e.g. `book.yoursalon.com` and `manage.yoursalon.com`). Then update `CUSTOMER_URL` / `MERCHANT_URL` (Vercel env vars on both projects), `APP_BASE_URL` and `CORS_ALLOWED_ORIGINS` (backend) and redeploy.

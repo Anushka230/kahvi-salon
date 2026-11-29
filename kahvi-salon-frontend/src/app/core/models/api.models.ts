@@ -67,6 +67,8 @@ export interface AppointmentView {
   specialRequests: string | null;
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
+  cancelledBy?: 'CUSTOMER' | 'ADMIN' | 'SYSTEM' | null;
+  updatedAt?: string;
 }
 
 export interface AdminAppointment {

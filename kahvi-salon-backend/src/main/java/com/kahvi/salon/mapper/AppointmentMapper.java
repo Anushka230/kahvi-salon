@@ -30,7 +30,8 @@ public class AppointmentMapper {
     public AppointmentResponse toPublic(Appointment a) {
         return new AppointmentResponse(a.getReferenceNumber(), a.getStatus(), a.getService().getName(), a.getStaff().getFullName(),
                 local(a.getStartAt()), local(a.getEndAt()), a.getDurationMinutes(), a.getPriceSnapshot(),
-                a.getCustomer().getFullName(), a.isSmsConsent(), a.getSpecialRequests(), a.getPaymentMethod(), a.getPaymentStatus());
+                a.getCustomer().getFullName(), a.isSmsConsent(), a.getSpecialRequests(), a.getPaymentMethod(), a.getPaymentStatus(),
+                a.getCancelledBy(), local(a.getUpdatedAt()));
     }
 
     public AdminAppointmentResponse toAdmin(Appointment a, BigDecimal amountPaid, String paidVia) {

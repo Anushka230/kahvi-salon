@@ -1,0 +1,36 @@
+<div class="bell">
+  <button type="button" class="bell__btn" (click)="toggle()" [attr.aria-expanded]="open()" aria-haspopup="dialog" aria-label="Notifications">
+    <span aria-hidden="true">&#128276;</span> Alerts
+    @if (unread() > 0) { <span class="bell__badge" [attr.aria-label]="unread() + ' unread'">{{ unread() }}</span> }
+  </button>
+
+  @if (open()) {
+    <div class="bell__panel" role="dialog" aria-label="Notifications">
+      <div class="row" style="padding:.7rem 1rem;border-bottom:1px solid var(--line)">
+        <strong>Alerts</strong><span class="spacer"></span>
+        @if (unread() > 0) { <button type="button" class="link-btn" (click)="markAll()">Mark all read</button> }
+      </div>
+      @for (n of store.feed()?.items; track n.id) {
+        <button type="button" class="bell__item" [class.is-unread]="!n.read" (click)="openItem(n)">
+          <span><strong>{{ label(n) }}.</strong> {{ n.message }}</span>
+          <small class="muted">{{ when(n.createdAt) }}</small>
+        </button>
+      } @empty {
+        <p class="muted" style="padding:1rem;margin:0">No alerts yet. New bookings, customer cancellations and payments will appear here.</p>
+      }
+    </div>
+  }
+</div>
+
+@if (store.toast(); as t) {
+  <div class="toast" role="alert" aria-live="assertive">
+    <div class="toast__body">
+      <strong>{{ label(t) }}</strong>
+      <span>{{ t.message }}</span>
+    </div>
+    <div class="row">
+      <button type="button" class="btn btn--primary btn--sm" (click)="openItem(t)">View</button>
+      <button type="button" class="btn btn--outline btn--sm" (click)="store.dismissToast()">Dismiss</button>
+    </div>
+  </div>
+}

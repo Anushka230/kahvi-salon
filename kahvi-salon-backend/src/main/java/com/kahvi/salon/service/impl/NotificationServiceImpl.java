@@ -155,6 +155,9 @@ public class NotificationServiceImpl implements NotificationService {
             case "NEW_BOOKING" -> adminSummary(a) + (a.getPaymentMethod() == PaymentMethod.ONLINE_CARD ? " Will pay online by card." : " Pays at the salon.");
             case "CUSTOMER_CANCELLED" -> "Cancelled by customer %s: %s, %s, %s.%s".formatted(a.getReferenceNumber(), a.getCustomer().getFullName(),
                     a.getService().getName(), whenText(a), a.getPaymentStatus() == PaymentStatus.REFUND_DUE ? " REFUND DUE: $" + price + " was paid online." : "");
+            case "CANCEL_REQUEST" -> "Cancellation REQUESTED %s: %s wants to cancel %s (%s) but it is inside the %dh policy window. Please call %s to decide."
+                    .formatted(a.getReferenceNumber(), a.getCustomer().getFullName(), a.getService().getName(), whenText(a),
+                            settings.getBookingSettings().cancellationMinHoursBefore(), a.getCustomer().getPhone());
             case "PAYMENT_RECEIVED" -> "Payment received %s: $%s paid online by card by %s for %s.".formatted(a.getReferenceNumber(), price, a.getCustomer().getFullName(), a.getService().getName());
             case "REFUND_DUE" -> "REFUND DUE %s: %s paid $%s online but the booking is cancelled. Refund it in Stripe, then mark it refunded in Appointments."
                     .formatted(a.getReferenceNumber(), a.getCustomer().getFullName(), price);

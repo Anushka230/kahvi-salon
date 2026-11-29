@@ -1,8 +1,9 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, effect, inject, signal, untracked } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 
 import { CustomerDetail, CustomerSummary, Page } from '../../../core/models/api.models';
 import { AdminApi } from '../../../core/services/admin-api.service';
+import { NotificationsStore } from '../../../core/services/notifications-store.service';
 import { problemMessage } from '../../../core/util/errors';
 import { formatPrice, formatSalonDate, formatSalonDateTime } from '../../../core/util/format';
 import { Alert } from '../../../shared/components/alert';
@@ -15,6 +16,7 @@ import { Alert } from '../../../shared/components/alert';
 export class AdminCustomers {
   private readonly api = inject(AdminApi);
   private readonly fb = inject(FormBuilder);
+  private readonly alerts = inject(NotificationsStore);
 
   protected readonly page = signal<Page<CustomerSummary> | null>(null);
   protected readonly loading = signal(false);
@@ -26,7 +28,10 @@ export class AdminCustomers {
 
   protected readonly filter = this.fb.nonNullable.group({ q: '' });
 
-  constructor() { this.load(0); }
+  constructor() {
+    this.load(0);
+    effect(() => { if (this.alerts.version() > 0) untracked(() => { if (!this.detail()) this.load(this.page()?.page ?? 0); }); });
+  }
 
   protected load(p: number): void {
     this.loading.set(true);

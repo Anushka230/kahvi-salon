@@ -1,9 +1,10 @@
-import { Component, OnInit, inject, input, signal } from '@angular/core';
+import { Component, OnInit, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { forkJoin } from 'rxjs';
 
 import { AdminAppointment, AppointmentStatus, Page, ServiceItem, Slot, StaffMember } from '../../../core/models/api.models';
 import { AdminApi } from '../../../core/services/admin-api.service';
+import { NotificationsStore } from '../../../core/services/notifications-store.service';
 import { PublicApi } from '../../../core/services/public-api.service';
 import { problemMessage } from '../../../core/util/errors';
 import { formatPrice, formatSalonDate, formatSalonDateTime, formatSalonTime, paidViaLabel, paymentSummary, todayInSalon } from '../../../core/util/format';
@@ -24,6 +25,7 @@ export class AdminAppointments implements OnInit {
   private readonly admin = inject(AdminApi);
   private readonly publicApi = inject(PublicApi);
   private readonly fb = inject(FormBuilder);
+  private readonly alerts = inject(NotificationsStore);
 
   protected readonly statuses = STATUSES;
   protected readonly page = signal<Page<AdminAppointment> | null>(null);
@@ -55,6 +57,8 @@ export class AdminAppointments implements OnInit {
       next: ({ s, st }) => { this.services.set(s); this.staff.set(st); },
       error: (e: unknown) => this.error.set(problemMessage(e)),
     });
+    // A new alert (booking, cancellation, payment) means the list is out of date: refresh it without a manual reload.
+    effect(() => { if (this.alerts.version() > 0) untracked(() => { if (!this.dialog()) this.load(); }); });
   }
 
   ngOnInit(): void {

@@ -173,14 +173,17 @@ public class AppointmentServiceImpl implements AppointmentService {
         return a;
     }
 
+    /** noRollbackFor: a refused late cancellation must still commit so the salon gets the "cancellation requested" alert. */
     @Override
+    @Transactional(noRollbackFor = BusinessRuleException.class)
     public AppointmentResponse cancelByCustomer(String referenceNumber, PublicCancelRequest req) {
         Appointment a = findOwned(referenceNumber, req.phone());
         if (!a.getStatus().isActive()) throw new BusinessRuleException("This appointment can no longer be cancelled.");
         int minHours = settings.getBookingSettings().cancellationMinHoursBefore();
         if (clock.instant().isAfter(a.getStartAt().minus(Duration.ofHours(minHours)))) {
+            events.publishEvent(new AdminAlertEvent(a.getId(), "CANCEL_REQUEST"));   // the salon decides what to do
             throw new BusinessRuleException("Appointments can be cancelled online at least " + minHours
-                    + " hours in advance. Please call the salon.");
+                    + " hours in advance. We have let the salon know you want to cancel; please also call them to confirm.");
         }
         a.setStatus(AppointmentStatus.CANCELLED);
         a.setCancelledAt(clock.instant());

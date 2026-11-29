@@ -1,4 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { AppointmentView } from '../../core/models/api.models';
@@ -6,6 +7,7 @@ import { PublicApi } from '../../core/services/public-api.service';
 import { Redirector } from '../../core/services/redirect.service';
 import { problemMessage } from '../../core/util/errors';
 import { readLastBooking, saveLastBooking } from '../../core/util/storage';
+import { describeChange, pollAppointment } from '../../core/util/watch';
 import { Alert } from '../../shared/components/alert';
 import { AppointmentDetails } from '../../shared/components/appointment-details';
 
@@ -22,6 +24,7 @@ export class Confirmation {
   protected readonly checking = signal(false);
   protected readonly paying = signal(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly changeNotice = signal<string | null>(null);
   protected readonly returnedPaid: boolean;
   protected readonly returnedCancelled: boolean;
   private readonly phone: string | null;
@@ -42,6 +45,17 @@ export class Confirmation {
     if (this.appointment() && this.phone && (this.returnedPaid || this.returnedCancelled)) {
       this.checking.set(this.returnedPaid);
       this.poll(this.returnedPaid ? 8 : 1);
+    }
+
+    // Keep this page current: confirmations, time changes and cancellations made by the salon show up without a reload.
+    const current = this.appointment();
+    if (current && this.phone) {
+      pollAppointment(this.api, current.referenceNumber, this.phone).pipe(takeUntilDestroyed()).subscribe((next) => {
+        const prev = this.appointment();
+        if (prev) { const msg = describeChange(prev, next); if (msg) this.changeNotice.set(msg); }
+        this.appointment.set(next);
+        saveLastBooking({ appointment: next, phone: this.phone as string });
+      });
     }
   }
 

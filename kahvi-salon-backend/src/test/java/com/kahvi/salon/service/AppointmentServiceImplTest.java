@@ -189,6 +189,8 @@ class AppointmentServiceImplTest {
         assertThatThrownBy(() -> service.cancelByCustomer("KH-ABCDEFGH", new PublicCancelRequest("6305550142", null)))
                 .isInstanceOf(BusinessRuleException.class).hasMessageContaining("24 hours");
         assertThat(soon.getStatus()).isEqualTo(AppointmentStatus.CONFIRMED);
+        // ...but the salon is told about the request
+        verify(events).publishEvent(argThat((Object e) -> e instanceof com.kahvi.salon.sms.AdminAlertEvent a && a.kind().equals("CANCEL_REQUEST")));
     }
 
     @Test

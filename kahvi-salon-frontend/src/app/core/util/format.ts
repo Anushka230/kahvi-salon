@@ -91,3 +91,21 @@ export function paidViaLabel(via: string | null | undefined): string {
     default: return '—';
   }
 }
+
+/** One plain sentence telling the customer where their appointment stands. */
+export function statusMessage(a: { status: string; cancelledBy?: string | null; paymentMethod?: string; paymentStatus?: string }): string {
+  switch (a.status) {
+    case 'PENDING':
+      return a.paymentMethod === 'ONLINE_CARD' && a.paymentStatus === 'UNPAID'
+        ? 'Waiting for your online payment. After that the salon will confirm your appointment.'
+        : 'Waiting for the salon to confirm your appointment.';
+    case 'CONFIRMED': return 'Confirmed by the salon. We look forward to seeing you!';
+    case 'COMPLETED': return 'Completed. Thank you for visiting!';
+    case 'NO_SHOW': return 'Marked as a missed appointment (no-show).';
+    case 'CANCELLED':
+      return a.cancelledBy === 'CUSTOMER' ? 'You cancelled this appointment.'
+        : a.cancelledBy === 'SYSTEM' ? 'This booking expired because the online payment was not completed.'
+        : 'The salon cancelled this appointment.';
+    default: return '';
+  }
+}
