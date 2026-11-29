@@ -12,7 +12,8 @@
     "start:live": "ng serve --configuration live",
     "start:merchant": "ng serve --configuration merchant-dev --port 4300",
     "start:merchant:live": "ng serve --configuration merchant-live --port 4300",
-    "build:merchant": "node scripts/set-api-url.mjs && ng build --configuration merchant"
+    "build:merchant": "node scripts/set-api-url.mjs && ng build --configuration merchant",
+    "build:site": "node scripts/build-site.mjs"
   },
   "prettier": {
     "printWidth": 100,

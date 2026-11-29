@@ -253,3 +253,7 @@ A floating chat widget on the customer site calls `POST /api/chat` (rate-limited
 - **Service prices** (`V11`): all 21 services have starting USD prices converted from the reference menu (rupees at about 85 INR per USD, whole dollars, $5 floor for threading). They are **placeholders**; set real prices in Merchant portal -> Services. With a price set, customers can pay online once Razorpay/Stripe is connected.
 - **Dashboard money** is cash collected: payments are counted on the day and hour they were *recorded* (not the appointment date), so "Collected today", the daily report, sales by hour/weekday, the earnings graph, and the payment record all agree with all-time revenue.
 - Admin search by reference no longer matches unrelated phone numbers (phone matching only applies to phone-like search text).
+
+## One domain, two portals
+
+`npm run build:site` (frontend) builds both apps into `dist/site`: **`<domain>/user`** is the customer site (browse, book, view/cancel appointments) and **`<domain>/merchant`** is the merchant admin portal (bookings, customers, reports). `/` redirects to `/user`. Each app is built with its own base href, and shared images live at `<domain>/images`. Build env: `API_URL`, `CUSTOMER_URL=https://<domain>/user`, `MERCHANT_URL=https://<domain>/merchant`; on the backend set `APP_BASE_URL=https://<domain>/user` (payment return links). Local development still uses two dev servers (ports 4200 and 4300).

@@ -1,12 +1,33 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "npm run build:${APP_TARGET:-prod}",
-  "outputDirectory": "dist/kahvi-salon-frontend/browser",
+  "buildCommand": "npm run build:site",
+  "outputDirectory": "dist/site",
   "framework": null,
+  "redirects": [
+    {
+      "source": "/",
+      "destination": "/user/",
+      "permanent": false
+    },
+    {
+      "source": "/user",
+      "destination": "/user/",
+      "permanent": false
+    },
+    {
+      "source": "/merchant",
+      "destination": "/merchant/",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     {
-      "source": "/(.*)",
-      "destination": "/index.html"
+      "source": "/user/(.*)",
+      "destination": "/user/index.html"
+    },
+    {
+      "source": "/merchant/(.*)",
+      "destination": "/merchant/index.html"
     }
   ],
   "headers": [
