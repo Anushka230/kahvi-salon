@@ -55,7 +55,7 @@ public class AvailabilityServiceImpl implements AvailabilityService {
         List<Staff> candidates;
         if (staffId != null) {
             candidates = List.of(staffRepo.findById(staffId).filter(Staff::isActive)
-                    .orElseThrow(() -> new NotFoundException("Stylist not found")));
+                    .orElseThrow(() -> new NotFoundException("Specialist not found")));
         } else {
             candidates = staffRepo.findByActiveTrueOrderByFullNameAsc();
         }
@@ -88,13 +88,13 @@ public class AvailabilityServiceImpl implements AvailabilityService {
         return startsFor(staff, service, date, ignoredAppointmentId).contains(start);
     }
 
-    /** All valid start instants for one stylist/service/date, reading live data. Assumes the date itself is bookable. */
+    /** All valid start instants for one specialist/service/date, reading live data. Assumes the date itself is bookable. */
     private List<Instant> startsFor(Staff staff, SalonService service, LocalDate date, UUID ignoredAppointmentId) {
         int dow = date.getDayOfWeek().getValue();
         BusinessHours hours = hoursRepo.findByDayOfWeek(dow).orElse(null);
         if (hours == null || hours.isClosed() || hours.getOpenTime() == null) return List.of();
         StaffAvailability avail = staff.getAvailability().stream().filter(a -> a.getDayOfWeek() == dow).findFirst().orElse(null);
-        if (avail == null) return List.of();   // stylist does not work this weekday
+        if (avail == null) return List.of();   // specialist does not work this weekday
 
         LocalTime winStart = max(hours.getOpenTime(), avail.getStartTime());
         LocalTime winEnd = min(hours.getCloseTime(), avail.getEndTime());

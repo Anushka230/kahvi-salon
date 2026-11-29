@@ -13,6 +13,7 @@
 .btn--danger { background: transparent; color: var(--danger); border-color: var(--danger); }
 .btn--danger:hover:not(:disabled) { background: var(--danger); color: #fff; }
 .btn--sm { padding: 0.55rem 1rem; font-size: 0.72rem; }
+.btn--block { display: flex; width: 100%; margin-top: auto; }
 .link-btn { background: none; border: 0; padding: 0; font: inherit; color: var(--champagne-dark); text-decoration: underline; cursor: pointer; }
 
 // ------------------------------------------------------------ header / footer
@@ -48,11 +49,17 @@
 .ph { background: linear-gradient(135deg, var(--beige), #cfb48c); color: rgba(58, 40, 29, 0.55); display: flex; align-items: center; justify-content: center; font-family: var(--serif); font-size: 3rem; letter-spacing: 0.1em; width: 100%; height: 100%; min-height: 100%; }
 .service-card { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); display: flex; flex-direction: column; overflow: hidden; transition: box-shadow 0.3s, transform 0.3s; }
 .service-card:hover { box-shadow: var(--shadow-lg); transform: translateY(-3px); }
-.service-card__media { aspect-ratio: 4 / 3; overflow: hidden; background: var(--cream); }
+.service-card__media { aspect-ratio: 4 / 3; overflow: hidden; background: var(--cream); position: relative; }
 .service-card__media img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s; }
 .service-card:hover .service-card__media img { transform: scale(1.04); }
 .service-card__body { padding: 1.4rem 1.4rem 1.6rem; display: flex; flex-direction: column; gap: 0.4rem; flex: 1; }
 .service-card__body h3 { margin: 0; font-size: 1.55rem; }
+.service-card__head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.8rem; flex-wrap: wrap; }
+.service-card__head--stack { flex-direction: column; align-items: flex-start; gap: 0.15rem; }
+.service-card__head .price--none { font-size: 0.78rem; }
+.service-card__badge { position: absolute; top: 0.9rem; right: 0.9rem; background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(4px); padding: 0.28rem 0.8rem; border-radius: 999px; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.04em; color: var(--brown); box-shadow: 0 2px 8px rgba(58, 40, 29, 0.12); }
+.service-card:hover h3 { color: var(--champagne-dark); }
+.service-card h3 { transition: color 0.3s; }
 .service-card__desc { color: var(--brown-soft); font-size: 0.95rem; flex: 1; margin: 0.2rem 0 0.6rem; }
 .service-card__meta { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; border-top: 1px solid var(--line); padding-top: 0.9rem; font-size: 0.9rem; }
 .price { font-family: var(--serif); font-size: 1.25rem; font-weight: 600; color: var(--champagne-dark); }

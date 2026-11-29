@@ -16,7 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalTime;
 
 /**
- * DEV ONLY (profile "dev" and app.seed-demo-data=true): creates one clearly-labelled placeholder stylist so the booking
+ * DEV ONLY (profile "dev" and app.seed-demo-data=true): creates one clearly-labelled placeholder specialist so the booking
  * flow can be demonstrated locally. Never runs in production; the owner adds real staff in the admin dashboard.
  */
 @Component
@@ -36,7 +36,7 @@ public class DemoDataSeeder implements ApplicationRunner {
     public void run(ApplicationArguments args) {
         if (staff.count() > 0) return;
         Staff s = new Staff();
-        s.setFullName("Demo Stylist (placeholder)");
+        s.setFullName("Demo Specialist (placeholder)");
         s.setSpecialization(null);
         int[] days = {1, 2, 4, 5, 6};
         for (int d : days) {
@@ -55,6 +55,6 @@ public class DemoDataSeeder implements ApplicationRunner {
             s.getBreaks().add(b);
         }
         staff.save(s);
-        log.warn("Seeded DEMO stylist (dev profile only). Replace with real staff in the admin dashboard.");
+        log.warn("Seeded DEMO specialist (dev profile only). Replace with real staff in the admin dashboard.");
     }
 }

@@ -57,7 +57,7 @@ class BookingFlowIntegrationTest extends AbstractIntegrationTest {
         jdbc.update("UPDATE services SET price=NULL");
         ((MockSmsService) sms).clear();
 
-        serviceId = jdbc.queryForObject("SELECT id FROM services WHERE name = 'Men''s Haircut'", UUID.class);
+        serviceId = jdbc.queryForObject("SELECT id FROM services WHERE name = 'Hair Cut'", UUID.class);
         staffA = newStaff("Test Stylist A");
         staffB = newStaff("Test Stylist B");
 
@@ -274,7 +274,7 @@ class BookingFlowIntegrationTest extends AbstractIntegrationTest {
         JsonNode a = body(ok);
         assertThat(a.get("estimatedPrice").decimalValue()).isEqualByComparingTo("42.00");
         assertThat(a.get("status").asText()).isEqualTo("PENDING");
-        assertThat(a.get("durationMinutes").asInt()).isEqualTo(30);
+        assertThat(a.get("durationMinutes").asInt()).isEqualTo(45);   // Hair Cut: duration comes from the database, not the client
 
         // no SMS consent => nothing sent, skip is logged
         assertThat(((MockSmsService) sms).getSent()).isEmpty();

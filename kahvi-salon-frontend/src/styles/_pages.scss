@@ -108,3 +108,8 @@
 .review__stars { color: var(--champagne-dark); letter-spacing: 0.15em; font-size: 1.1rem; }
 .review blockquote p { font-family: var(--serif); font-size: 1.25rem; line-height: 1.4; margin: 0; }
 .sample-note { max-width: 640px; margin: 0 auto 2rem; text-align: center; }
+
+/* Services grid: 3 columns on desktop, 2 on tablet, 1 on phones */
+.grid--cards { grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 960px) { .grid--cards { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 620px) { .grid--cards { grid-template-columns: 1fr; } }

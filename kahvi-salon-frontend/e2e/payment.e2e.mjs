@@ -23,7 +23,7 @@ const shot = async (page, name) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursiv
 const login = await (await fetch(API + '/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: EMAIL, password: PASSWORD }) })).json();
 const auth = { Authorization: 'Bearer ' + login.token, 'Content-Type': 'application/json' };
 const services = await (await fetch(API + '/admin/services', { headers: auth })).json();
-const svc = services.find((s) => s.name === "Men's Haircut");
+const svc = services.find((s) => s.name === "Hair Cut");
 const putService = (price) => fetch(API + '/admin/services/' + svc.id, { method: 'PUT', headers: auth, body: JSON.stringify({
   categoryId: svc.categoryId, name: svc.name, description: svc.description, price, durationMinutes: svc.durationMinutes, imageUrl: svc.imageUrl, active: svc.active, sortOrder: svc.sortOrder }) });
 const originalPrice = svc.price;
@@ -53,10 +53,10 @@ async function pickBookableDay(pg) {
 async function book({ online, phone, name }) {
   await page.goto(BASE + '/book');
   await page.waitForSelector('.option-card');
-  await page.click(".option-card:has(strong:text-is(\"Men's Haircut\"))");
+  await page.click(".option-card:has(strong:text-is(\"Hair Cut\"))");
   await page.click('button:has-text("Continue")');
-  await page.waitForSelector('.option-card:has-text("Any available stylist")');
-  await page.click('.option-card:has-text("Any available stylist")');
+  await page.waitForSelector('.option-card:has-text("Any available specialist")');
+  await page.click('.option-card:has-text("Any available specialist")');
   await page.click('button:has-text("Continue")');
   await page.waitForSelector('.calendar__day');
   if (!(await pickBookableDay(page))) throw new Error('no bookable day found');
@@ -137,10 +137,10 @@ try {
   // (use a fresh customer context so the admin session is not involved)
   await gp.goto(BASE + '/book');
   await gp.waitForSelector('.option-card');
-  await gp.click(".option-card:has(strong:text-is(\"Men's Haircut\"))");
+  await gp.click(".option-card:has(strong:text-is(\"Hair Cut\"))");
   await gp.click('button:has-text("Continue")');
-  await gp.waitForSelector('.option-card:has-text("Any available stylist")');
-  await gp.click('.option-card:has-text("Any available stylist")');
+  await gp.waitForSelector('.option-card:has-text("Any available specialist")');
+  await gp.click('.option-card:has-text("Any available specialist")');
   await gp.click('button:has-text("Continue")');
   await gp.waitForSelector('.calendar__day');
   if (!(await pickBookableDay(gp))) throw new Error('no bookable day found (guest)');

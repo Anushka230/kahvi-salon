@@ -2,7 +2,7 @@ export type AppointmentStatus = 'PENDING' | 'CONFIRMED' | 'COMPLETED' | 'CANCELL
 export type PaymentMethod = 'PAY_AT_SALON' | 'ONLINE_CARD';
 export type PaymentStatus = 'UNPAID' | 'PAID' | 'REFUND_DUE' | 'REFUNDED';
 export type PaymentsProvider = 'STRIPE' | 'MOCK' | 'NONE';
-export type GalleryCategory = 'HAIRCUTS' | 'HAIR_COLORING' | 'HIGHLIGHTS' | 'BALAYAGE' | 'HAIR_TRANSFORMATIONS' | 'STYLING';
+export type GalleryCategory = 'HAIRCUTS' | 'HAIR_COLORING' | 'HIGHLIGHTS' | 'BALAYAGE' | 'HAIR_TRANSFORMATIONS' | 'STYLING' | 'FACIALS' | 'NAILS' | 'MAKEUP' | 'MASSAGE' | 'THREADING_WAXING';
 
 export interface ApiProblem {
   status: number;

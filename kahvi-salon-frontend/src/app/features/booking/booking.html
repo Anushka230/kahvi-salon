@@ -36,10 +36,10 @@
                 } @empty { <p class="empty">No services are available for booking right now. Please call the salon.</p> }
               }
               @case (2) {
-                <h2>Choose a stylist</h2>
+                <h2>Choose a specialist</h2>
                 <div class="option-grid">
                   <button type="button" class="option-card" [class.is-selected]="selectedStaffId() === null" [attr.aria-pressed]="selectedStaffId() === null" (click)="chooseStaff(null)">
-                    <strong>Any available stylist</strong>
+                    <strong>Any available specialist</strong>
                     <small>We will assign whoever is free at your chosen time.</small>
                   </button>
                   @for (m of c.data.staff; track m.id) {
@@ -115,7 +115,7 @@
                   }
                   <label class="checkbox">
                     <input type="checkbox" formControlName="smsConsent" id="b-sms">
-                    <span>Yes, text me about my appointment. I agree to receive SMS messages from Kahvi Hair Salon (booking, confirmation, changes and a reminder the day before). Message frequency varies. Message and data rates may apply. Reply STOP to opt out. Consent is not a condition of booking.</span>
+                    <span>Yes, text me about my appointment. I agree to receive SMS messages from Kahvi Beauty Salon (booking, confirmation, changes and a reminder the day before). Message frequency varies. Message and data rates may apply. Reply STOP to opt out. Consent is not a condition of booking.</span>
                   </label>
                   <p class="muted" style="font-size:.85rem">{{ store.settings()?.booking?.cancellationPolicyText }}</p>
                 </form>
@@ -141,7 +141,7 @@
               <div class="summary__row"><span>Duration</span><span>{{ duration(s.durationMinutes) }}</span></div>
               <div class="summary__row"><span>Estimated price</span><span><app-price [value]="s.price" /></span></div>
             }
-            <div class="summary__row"><span>Stylist</span><span>{{ staffName() }}</span></div>
+            <div class="summary__row"><span>Specialist</span><span>{{ staffName() }}</span></div>
             <div class="summary__row"><span>Payment</span><span>{{ paymentLabel() }}</span></div>
             <div class="summary__row"><span>Date</span><span>{{ dateLabel() || '—' }}</span></div>
             <div class="summary__row"><span>Time</span><span>{{ timeLabel() || '—' }}</span></div>

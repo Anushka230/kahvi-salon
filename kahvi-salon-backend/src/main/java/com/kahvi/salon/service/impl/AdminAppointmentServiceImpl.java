@@ -119,9 +119,9 @@ public class AdminAppointmentServiceImpl implements AdminAppointmentService {
         if (problem != null) throw new BusinessRuleException(problem);
 
         UUID staffId = req.staffId() != null ? req.staffId() : a.getStaff().getId();
-        Staff staff = staffRepo.lockById(staffId).filter(Staff::isActive).orElseThrow(() -> new NotFoundException("Stylist not found"));
+        Staff staff = staffRepo.lockById(staffId).filter(Staff::isActive).orElseThrow(() -> new NotFoundException("Specialist not found"));
         if (!availability.isStartAvailable(staff, a.getService(), start, a.getId())) {
-            throw new com.kahvi.salon.exception.ConflictException("That time is not available for this stylist.");
+            throw new com.kahvi.salon.exception.ConflictException("That time is not available for this specialist.");
         }
         int buffer = settings.getBookingSettings().bufferMinutes();
         a.setStaff(staff);

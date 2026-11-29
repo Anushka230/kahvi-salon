@@ -44,7 +44,7 @@ public class CatalogController {
     public List<CategoryResponse> categories() { return catalog.listCategories(); }
 
     @GetMapping("/staff")
-    @Operation(summary = "Active stylists")
+    @Operation(summary = "Active specialists")
     public List<StaffResponse> staff() { return staff.listActive(); }
 
     @GetMapping("/gallery")

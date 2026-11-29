@@ -29,7 +29,7 @@ export function describeChange(prev: AppointmentView, next: AppointmentView): st
     }
   }
   if (prev.startsAt !== next.startsAt) return 'The salon changed your appointment time to ' + formatSalonDateTime(next.startsAt) + '.';
-  if (prev.staffName !== next.staffName) return 'Your stylist is now ' + next.staffName + '.';
+  if (prev.staffName !== next.staffName) return 'Your specialist is now ' + next.staffName + '.';
   if (prev.paymentStatus !== next.paymentStatus) return 'Payment update: ' + paymentSummary(next.paymentMethod, next.paymentStatus) + '.';
   return null;
 }

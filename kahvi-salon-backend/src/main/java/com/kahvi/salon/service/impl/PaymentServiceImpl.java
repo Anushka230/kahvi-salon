@@ -185,7 +185,7 @@ public class PaymentServiceImpl implements PaymentService {
         a.setCancelledAt(clock.instant());
         a.setCancelledBy(CancelledBy.SYSTEM);
         a.setCancelReason("Online payment was not completed in time");
-        appointments.save(a);   // frees the stylist's time slot
+        appointments.save(a);   // frees the specialist's time slot
     }
 
     private static long cents(BigDecimal amount) {

@@ -38,7 +38,7 @@ public class AppConfig implements WebMvcConfigurer {
     @Bean
     OpenAPI openAPI() {
         return new OpenAPI()
-                .info(new Info().title("Kahvi Hair Salon API").version("1.0")
+                .info(new Info().title("Kahvi Beauty Salon API").version("1.0")
                         .description("Public booking APIs and JWT-protected admin APIs."))
                 .components(new Components().addSecuritySchemes("bearerAuth",
                         new SecurityScheme().type(SecurityScheme.Type.HTTP).scheme("bearer").bearerFormat("JWT")))

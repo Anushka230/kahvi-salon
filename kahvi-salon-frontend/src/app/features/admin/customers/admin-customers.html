@@ -60,7 +60,7 @@
       <h3 class="mt-2">Appointment history ({{ d.appointments.length }})</h3>
       <div class="table-wrap">
         <table class="data">
-          <thead><tr><th>Ref</th><th>When</th><th>Service</th><th>Stylist</th><th>Status</th><th>Paid</th></tr></thead>
+          <thead><tr><th>Ref</th><th>When</th><th>Service</th><th>Specialist</th><th>Status</th><th>Paid</th></tr></thead>
           <tbody>
             @for (a of d.appointments; track a.id) {
               <tr><td>{{ a.referenceNumber }}</td><td>{{ when(a.startsAt) }}</td><td>{{ a.serviceName }}</td><td>{{ a.staffName }}</td>

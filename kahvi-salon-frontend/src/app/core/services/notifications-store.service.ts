@@ -39,7 +39,7 @@ export class NotificationsStore {
     const fresh = this.known ? f.items.filter((i) => !this.known!.has(i.id)) : [];
     this.known = new Set(f.items.map((i) => i.id));
     this.feed.set(f);
-    document.title = (f.unreadCount > 0 ? '(' + f.unreadCount + ') ' : '') + 'Merchant | Kahvi Hair Salon';
+    document.title = (f.unreadCount > 0 ? '(' + f.unreadCount + ') ' : '') + 'Merchant | Kahvi Beauty Salon';
     if (fresh.length) {
       this.version.update((v) => v + 1);
       this.showToast(fresh[0]);

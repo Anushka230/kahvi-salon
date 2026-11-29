@@ -85,7 +85,7 @@ public class AppointmentServiceImpl implements AppointmentService {
         String problem = availability.dateProblem(start.atZone(props.timezone()).toLocalDate());
         if (problem != null) throw new BusinessRuleException(problem);
 
-        Staff chosen = reserveStylist(req.staffId(), service, start, null);
+        Staff chosen = reserveSpecialist(req.staffId(), service, start, null);
 
         Customer customer = upsertCustomer(req);
         int buffer = settings.getBookingSettings().bufferMinutes();
@@ -118,20 +118,20 @@ public class AppointmentServiceImpl implements AppointmentService {
     }
 
     /**
-     * Locks the candidate stylist row(s) (SELECT ... FOR UPDATE) so concurrent bookings for the same stylist are serialised,
+     * Locks the candidate specialist row(s) (SELECT ... FOR UPDATE) so concurrent bookings for the same specialist are serialised,
      * then re-validates the exact slot against live data. Candidates are always locked in the same order to avoid deadlocks.
      */
-    Staff reserveStylist(java.util.UUID staffId, SalonService service, Instant start, java.util.UUID ignoreAppointmentId) {
+    Staff reserveSpecialist(java.util.UUID staffId, SalonService service, Instant start, java.util.UUID ignoreAppointmentId) {
         List<Staff> candidates = new ArrayList<>();
         if (staffId != null) {
             Staff s = staffRepo.findById(staffId).filter(Staff::isActive)
-                    .orElseThrow(() -> new NotFoundException("Stylist not found"));
+                    .orElseThrow(() -> new NotFoundException("Specialist not found"));
             candidates.add(s);
         } else {
             candidates.addAll(staffRepo.findByActiveTrueOrderByFullNameAsc());
         }
         for (Staff candidate : candidates) {
-            Staff locked = staffRepo.lockById(candidate.getId()).orElseThrow(() -> new NotFoundException("Stylist not found"));
+            Staff locked = staffRepo.lockById(candidate.getId()).orElseThrow(() -> new NotFoundException("Specialist not found"));
             if (availability.isStartAvailable(locked, service, start, ignoreAppointmentId)) return locked;
         }
         throw new ConflictException("That time is no longer available. Please choose another time.");

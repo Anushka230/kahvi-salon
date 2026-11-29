@@ -9,7 +9,7 @@ import { saveLastBooking } from '../../core/util/storage';
 import { Confirmation } from './confirmation';
 
 const APPT = (extra: Partial<AppointmentView> = {}): AppointmentView => ({
-  referenceNumber: 'KH-ABCDEFGH', status: 'PENDING', serviceName: "Women's Haircut", staffName: 'Test Stylist', startsAt: '2030-01-07T10:00:00-06:00',
+  referenceNumber: 'KH-ABCDEFGH', status: 'PENDING', serviceName: "Women's Haircut", staffName: 'Test Specialist', startsAt: '2030-01-07T10:00:00-06:00',
   endsAt: '2030-01-07T11:00:00-06:00', durationMinutes: 60, estimatedPrice: 55, customerName: 'Jane Doe', smsConsent: true, specialRequests: null,
   paymentMethod: 'ONLINE_CARD', paymentStatus: 'UNPAID', ...extra,
 });

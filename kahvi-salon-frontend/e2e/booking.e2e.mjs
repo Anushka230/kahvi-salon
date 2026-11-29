@@ -1,5 +1,5 @@
 // End-to-end test: real browser -> Angular -> Spring Boot -> PostgreSQL.
-// Prereqs: backend on :8080 (with at least one stylist and an admin user), frontend on :4200.
+// Prereqs: backend on :8080 (with at least one specialist and an admin user), frontend on :4200.
 // Run:  E2E_ADMIN_EMAIL=... E2E_ADMIN_PASSWORD=... npm run e2e
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
@@ -42,14 +42,19 @@ try {
   // ---------------------------------------------------------------- public site
   await page.goto(BASE + '/');
   await page.waitForSelector('.hero h1');
-  check('home hero headline', (await page.textContent('.hero h1')).includes('Your Hair, Your Style, Your Confidence.'));
+  check('home hero headline', (await page.textContent('.hero h1')).includes('Your Beauty, Your Style, Your Confidence.'));
   await page.waitForSelector('.service-card');
   check('home shows services loaded from the API', (await page.locator('.service-card').count()) >= 3);
   await shot(page, '01-home');
 
   await page.goto(BASE + '/services');
-  await page.waitForSelector('.category-block');
-  check('services grouped into 4 categories', (await page.locator('.category-block').count()) === 4);
+  await page.waitForSelector('.service-card');
+  check('services page has category filter pills (All + 7 beauty categories)', (await page.locator('.tab').count()) === 8);
+  check('services page shows all 21 services in one grid', (await page.locator('.service-card').count()) === 21);
+  await page.click('.tab:text-is("Nails")');
+  check('choosing a category pill filters the grid (Nails = 3 services)', (await page.locator('.service-card').count()) === 3);
+  check('every card has a duration badge and a Book button', (await page.locator('.service-card__badge').count()) === 3 && (await page.locator('.service-card a:has-text("Book Appointment")').count()) === 3);
+  await page.click('.tab:has-text("All")');
   check('unpriced services say "Contact salon for pricing"', (await page.locator('.price--none').first().textContent()).includes('Contact salon for pricing'));
   await shot(page, '02-services');
 
@@ -71,11 +76,11 @@ try {
   // ---------------------------------------------------------------- booking wizard
   await page.goto(BASE + '/book');
   await page.waitForSelector('.option-card');
-  await page.click(".option-card:has(strong:text-is(\"Men's Haircut\"))");
+  await page.click(".option-card:has(strong:text-is(\"Hair Cut\"))");
   await page.click('button:has-text("Continue")');
-  await page.waitForSelector('.option-card:has-text("Any available stylist")');
-  check('step 2 offers Any available stylist', (await page.locator('.option-card:has-text("Any available stylist")').count()) === 1);
-  await page.click('.option-card:has-text("Any available stylist")');
+  await page.waitForSelector('.option-card:has-text("Any available specialist")');
+  check('step 2 offers Any available specialist', (await page.locator('.option-card:has-text("Any available specialist")').count()) === 1);
+  await page.click('.option-card:has-text("Any available specialist")');
   await page.click('button:has-text("Continue")');
 
   await page.waitForSelector('.calendar__day');
@@ -112,7 +117,7 @@ try {
   const ref = (await page.textContent('.confirm-card__ref')).trim();
   check('confirmation shows a reference number', /^KH-[A-Z0-9]{8}$/.test(ref), ref);
   const detailText = await page.textContent('.detail-list');
-  check('confirmation shows service, PENDING status and the chosen time', norm(detailText).includes("Men's Haircut") && detailText.includes('PENDING') && norm(detailText).includes(norm(slotLabel)));
+  check('confirmation shows service, PENDING status and the chosen time', norm(detailText).includes("Hair Cut") && detailText.includes('PENDING') && norm(detailText).includes(norm(slotLabel)));
   await shot(page, '06-confirmation');
 
   // ---------------------------------------------------------------- secure lookup

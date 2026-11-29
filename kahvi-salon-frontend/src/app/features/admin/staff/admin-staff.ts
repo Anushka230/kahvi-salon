@@ -113,7 +113,7 @@ export class AdminStaff {
   }
 
   protected remove(s: StaffMember): void {
-    if (!confirm('Delete ' + s.fullName + '? (Stylists with appointments must be deactivated instead.)')) return;
+    if (!confirm('Delete ' + s.fullName + '? (Specialists with appointments must be deactivated instead.)')) return;
     this.api.deleteStaff(s.id).subscribe({
       next: () => { this.notice.set('Staff member deleted.'); this.load(); },
       error: (e: unknown) => this.error.set(problemMessage(e)),

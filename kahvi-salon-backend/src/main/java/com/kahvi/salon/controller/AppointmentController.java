@@ -34,7 +34,7 @@ public class AppointmentController {
 
 
     @GetMapping("/availability")
-    @Operation(summary = "Available start times, calculated live from hours, stylists, breaks, holidays and existing bookings")
+    @Operation(summary = "Available start times, calculated live from hours, specialists, breaks, holidays and existing bookings")
     public AvailabilityResponse availability(@RequestParam UUID serviceId, @RequestParam(required = false) UUID staffId,
                                              @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
         payments.expireStaleHolds();   // slots held by abandoned online checkouts become available again

@@ -52,10 +52,10 @@ class PaymentFlowIntegrationTest extends AbstractIntegrationTest {
         jdbc.update("UPDATE salon_settings SET setting_value='' WHERE setting_key='notify.admin.phone'");
         jdbc.update("UPDATE salon_settings SET setting_value='24' WHERE setting_key='cancellation.min_hours_before'");
         jdbc.update("UPDATE services SET price=NULL");
-        jdbc.update("UPDATE services SET price=40.00 WHERE name='Men''s Haircut'");
+        jdbc.update("UPDATE services SET price=40.00 WHERE name='Hair Cut'");
         ((MockSmsService) sms).clear();
-        pricedService = jdbc.queryForObject("SELECT id FROM services WHERE name = 'Men''s Haircut'", UUID.class);
-        unpricedService = jdbc.queryForObject("SELECT id FROM services WHERE name = 'Blowout'", UUID.class);
+        pricedService = jdbc.queryForObject("SELECT id FROM services WHERE name = 'Hair Cut'", UUID.class);
+        unpricedService = jdbc.queryForObject("SELECT id FROM services WHERE name = 'Hair Spa'", UUID.class);
         List<TimeWindowDto> hours = new ArrayList<>();
         for (int d : new int[]{1, 2, 4, 5}) hours.add(new TimeWindowDto(d, LocalTime.of(10, 0), LocalTime.of(20, 0)));
         staffId = staffService.create(new StaffRequest("Payment Test Stylist", null, null, true, hours, List.of())).id();

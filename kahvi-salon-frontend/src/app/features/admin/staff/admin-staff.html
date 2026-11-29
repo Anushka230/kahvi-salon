@@ -1,5 +1,5 @@
-<div class="row"><h1 style="margin:0">Staff</h1><span class="spacer"></span><button class="btn btn--primary btn--sm" type="button" (click)="openNew()">Add stylist</button></div>
-<p class="muted">Add the real names of your stylists and set their weekly working hours. Customers can only book times when a stylist is working, not on a break, and the salon is open.</p>
+<div class="row"><h1 style="margin:0">Staff</h1><span class="spacer"></span><button class="btn btn--primary btn--sm" type="button" (click)="openNew()">Add specialist</button></div>
+<p class="muted">Add the real names of your specialists and set their weekly working hours. Customers can only book times when a specialist is working, not on a break, and the salon is open.</p>
 <app-alert [message]="error()" />
 <app-alert kind="success" [message]="notice()" />
 
@@ -20,7 +20,7 @@
             <button class="btn btn--danger btn--sm" type="button" (click)="remove(s)">Delete</button>
           </div></td>
         </tr>
-      } @empty { @if (!loading()) { <tr><td colspan="5" class="center muted">No stylists yet. Add your first stylist so customers can book.</td></tr> } }
+      } @empty { @if (!loading()) { <tr><td colspan="5" class="center muted">No specialists yet. Add your first specialist so customers can book.</td></tr> } }
     </tbody>
   </table>
 </div>
@@ -28,17 +28,17 @@
 @if (editing(); as e) {
   <div class="modal-backdrop">
     <div class="modal modal--wide" role="dialog" aria-modal="true" aria-labelledby="st-title">
-      <h2 id="st-title">{{ e.id ? 'Edit stylist' : 'Add stylist' }}</h2>
+      <h2 id="st-title">{{ e.id ? 'Edit specialist' : 'Add specialist' }}</h2>
       <app-alert [message]="formError()" />
       <form [formGroup]="form" (ngSubmit)="save()" novalidate>
         <div class="form-grid">
           <div class="field"><label for="st-name">Full name</label><input id="st-name" type="text" formControlName="fullName"><app-field-error [control]="form.controls.fullName" /></div>
           <div class="field"><label for="st-spec">Specialization (only if confirmed)</label><input id="st-spec" type="text" formControlName="specialization"></div>
-          <div class="field full"><span class="field-label">Photo</span><app-image-upload [value]="form.controls.photoUrl.value" label="stylist" (valueChange)="setPhoto($event)" /></div>
+          <div class="field full"><span class="field-label">Photo</span><app-image-upload [value]="form.controls.photoUrl.value" label="specialist" (valueChange)="setPhoto($event)" /></div>
         </div>
 
         <h3 class="mt-1">Weekly availability</h3>
-        <p class="muted" style="font-size:.85rem">Tick the days this stylist works. Bookable time is also limited by the salon's opening hours.</p>
+        <p class="muted" style="font-size:.85rem">Tick the days this specialist works. Bookable time is also limited by the salon's opening hours.</p>
         <div class="weekly-grid" formArrayName="week">
           @for (d of days; track d; let i = $index) {
             <ng-container [formGroupName]="i">

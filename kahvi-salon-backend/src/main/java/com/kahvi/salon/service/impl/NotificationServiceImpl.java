@@ -231,15 +231,15 @@ public class NotificationServiceImpl implements NotificationService {
         String phone = settings.getContact().phone();
         return switch (type) {
             case ADMIN_NEW_BOOKING, ADMIN_ALERT -> adminSummary(a);
-            case BOOKED -> "Hi %s, we received your appointment request at Kahvi Hair Salon for %s at %s. Service: %s. Reference: %s. We will confirm it shortly. Reply STOP to opt out."
+            case BOOKED -> "Hi %s, we received your appointment request at Kahvi Beauty Salon for %s at %s. Service: %s. Reference: %s. We will confirm it shortly. Reply STOP to opt out."
                     .formatted(name, date, time, service, a.getReferenceNumber());
-            case CONFIRMED -> "Hi %s, your appointment at Kahvi Hair Salon is confirmed for %s at %s. Service: %s. We look forward to seeing you!"
+            case CONFIRMED -> "Hi %s, your appointment at Kahvi Beauty Salon is confirmed for %s at %s. Service: %s. We look forward to seeing you!"
                     .formatted(name, date, time, service);
-            case CANCELLED -> "Hi %s, your appointment at Kahvi Hair Salon on %s at %s (%s) has been cancelled. Call %s to book again."
+            case CANCELLED -> "Hi %s, your appointment at Kahvi Beauty Salon on %s at %s (%s) has been cancelled. Call %s to book again."
                     .formatted(name, date, time, service, phone);
-            case RESCHEDULED -> "Hi %s, your appointment at Kahvi Hair Salon has been rescheduled to %s at %s. Service: %s. See you then!"
+            case RESCHEDULED -> "Hi %s, your appointment at Kahvi Beauty Salon has been rescheduled to %s at %s. Service: %s. See you then!"
                     .formatted(name, date, time, service);
-            case REMINDER -> "Reminder: Hi %s, you have an appointment at Kahvi Hair Salon on %s at %s for %s. Need to change it? Call %s."
+            case REMINDER -> "Reminder: Hi %s, you have an appointment at Kahvi Beauty Salon on %s at %s for %s. Need to change it? Call %s."
                     .formatted(name, date, time, service, phone);
         };
     }

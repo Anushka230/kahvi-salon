@@ -1,23 +1,11 @@
-# Service photo credits
+# Image credits
 
-Stock photographs from [Pexels](https://www.pexels.com), used under the
-[Pexels License](https://www.pexels.com/license/) (free for commercial use, attribution not required but appreciated).
-Photographers include cottonbro studio, Nataliya Vaitkevich, RDNE Stock project, Maria Geller and others.
-Replace any of these with your own salon photos in Admin > Services.
+## Service photos: from kavyanerella65/beauty-parlour-appointment-system (MIT License)
 
-| File | Pexels photo id |
-|---|---|
-| womens-haircut | 3993453 |
-| mens-haircut | 1813272 |
-| childrens-haircut | 7697360 |
-| full-hair-color | 3993311 |
-| root-touch-up | 3993323 |
-| highlights | 8468036 |
-| balayage | 2799605 |
-| keratin-treatment | 3738339 |
-| hair-straightening | 8467969 |
-| perm | 3065207 |
-| hair-extensions | 3065171 |
-| blowout | 7440133 |
-| hair-styling | 3065209 |
-| special-occasion-styling | 2995337 |
+All service photographs in this folder (facials, hair, nails, massage, makeup, threading, waxing and the default salon-interior picture)
+come from https://github.com/kavyanerella65/beauty-parlour-appointment-system (MIT License, Copyright (c) 2026 Kavya; the licence text is in
+THIRD_PARTY_NOTICES.md at the repository root). They were re-encoded as web-sized JPEGs. The default salon-interior picture is also used as
+the home-page hero (`../hero.jpg`) and the About-page picture.
+
+That repository does not say where the photographs originally came from. Before relying on them commercially, replace them with the
+salon's own photos (Merchant portal > Services) or confirm their origin.

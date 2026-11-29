@@ -13,7 +13,7 @@ const SERVICES = [
   { id: 's1', categoryId: 'c1', categoryName: 'Haircuts', name: "Men's Haircut", description: 'x', price: null, durationMinutes: 30, imageUrl: null, active: true, sortOrder: 1 },
   { id: 's2', categoryId: 'c1', categoryName: 'Haircuts', name: "Women's Haircut", description: 'y', price: 55, durationMinutes: 60, imageUrl: null, active: true, sortOrder: 2 },
 ];
-const STAFF = [{ id: 'st1', fullName: 'Test Stylist', specialization: null, photoUrl: null, active: true, availability: [], breaks: [] }];
+const STAFF = [{ id: 'st1', fullName: 'Test Specialist', specialization: null, photoUrl: null, active: true, availability: [], breaks: [] }];
 const settings = (provider: string) => ({
   contact: { name: 'Kahvi', address: 'addr', phone: '+1 (630) 759-3950', email: '' },
   booking: { maxAdvanceDays: 60, minNoticeHours: 2, bufferMinutes: 10, slotIntervalMinutes: 15, cancellationMinHoursBefore: 24, cancellationPolicyText: 'Please cancel 24h ahead.' },
@@ -22,7 +22,7 @@ const settings = (provider: string) => ({
 const HOURS = { verified: false, hours: [1, 2, 3, 4, 5, 6, 7].map((d) => ({ dayOfWeek: d, openTime: d === 7 ? null : '10:00:00', closeTime: d === 7 ? null : '20:00:00', closed: d === 7 })) };
 const SLOTS = { date: 'x', open: true, message: null, slots: [{ startsAt: '2030-01-07T10:00:00-06:00', label: '10:00 AM' }, { startsAt: '2030-01-07T10:15:00-06:00', label: '10:15 AM' }] };
 const BOOKED = (extra: object = {}) => ({
-  referenceNumber: 'KH-ABCDEFGH', status: 'PENDING', serviceName: "Women's Haircut", staffName: 'Test Stylist', startsAt: '2030-01-07T10:00:00-06:00',
+  referenceNumber: 'KH-ABCDEFGH', status: 'PENDING', serviceName: "Women's Haircut", staffName: 'Test Specialist', startsAt: '2030-01-07T10:00:00-06:00',
   endsAt: '2030-01-07T11:00:00-06:00', durationMinutes: 60, estimatedPrice: 55, customerName: 'Jane Doe', smsConsent: true, specialRequests: null,
   paymentMethod: 'PAY_AT_SALON', paymentStatus: 'UNPAID', ...extra,
 });
@@ -69,8 +69,8 @@ describe('Booking wizard', () => {
 
   function toDateStep(service = "Men's Haircut") {
     clickText('.option-card', service);
-    click('.wizard-nav .btn--dark');           // Continue -> stylist
-    clickText('.option-card', 'Any available stylist');
+    click('.wizard-nav .btn--dark');           // Continue -> specialist
+    clickText('.option-card', 'Any available specialist');
     click('.wizard-nav .btn--dark');           // Continue -> date
   }
 
@@ -113,8 +113,8 @@ describe('Booking wizard', () => {
     it('advances through the steps and lets you go back', () => {
       clickText('.option-card', "Men's Haircut");
       click('.wizard-nav .btn--dark');
-      expect(el.querySelector('h2')!.textContent).toContain('Choose a stylist');
-      expect(el.querySelectorAll('.option-card').length).toBe(2); // any + 1 stylist
+      expect(el.querySelector('h2')!.textContent).toContain('Choose a specialist');
+      expect(el.querySelectorAll('.option-card').length).toBe(2); // any + 1 specialist
       clickText('button', 'Back');
       expect(el.querySelector('h2')!.textContent).toContain('Choose a service');
     });
@@ -126,17 +126,17 @@ describe('Booking wizard', () => {
       expect(continueBtn().disabled).toBeTrue();
       const req = pickDayAndSlot();
       expect(req.request.params.get('serviceId')).toBe('s1');
-      expect(req.request.params.has('staffId')).toBeFalse(); // "any stylist"
+      expect(req.request.params.has('staffId')).toBeFalse(); // "any specialist"
       expect(Array.from(el.querySelectorAll('.slot')).map((s) => s.textContent!.trim())).toEqual(['10:00 AM', '10:15 AM']);
       expect(continueBtn().disabled).toBeTrue();
       click('.slot');
       expect(continueBtn().disabled).toBeFalse();
     });
 
-    it('sends the chosen stylist id when a specific stylist is selected', () => {
+    it('sends the chosen specialist id when a specific specialist is selected', () => {
       clickText('.option-card', "Men's Haircut");
       click('.wizard-nav .btn--dark');
-      clickText('.option-card', 'Test Stylist');
+      clickText('.option-card', 'Test Specialist');
       click('.wizard-nav .btn--dark');
       expect(pickDayAndSlot().request.params.get('staffId')).toBe('st1');
     });

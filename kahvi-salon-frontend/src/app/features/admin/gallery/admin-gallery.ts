@@ -10,6 +10,8 @@ import { ImageUpload } from '../../../shared/components/image-upload';
 export const GALLERY_CATEGORIES: { value: GalleryCategory; label: string }[] = [
   { value: 'HAIRCUTS', label: 'Haircuts' }, { value: 'HAIR_COLORING', label: 'Hair Coloring' }, { value: 'HIGHLIGHTS', label: 'Highlights' },
   { value: 'BALAYAGE', label: 'Balayage' }, { value: 'HAIR_TRANSFORMATIONS', label: 'Hair Transformations' }, { value: 'STYLING', label: 'Styling' },
+  { value: 'FACIALS', label: 'Facials' }, { value: 'NAILS', label: 'Nails' }, { value: 'MAKEUP', label: 'Makeup' },
+  { value: 'MASSAGE', label: 'Massage' }, { value: 'THREADING_WAXING', label: 'Threading & Waxing' },
 ];
 
 @Component({

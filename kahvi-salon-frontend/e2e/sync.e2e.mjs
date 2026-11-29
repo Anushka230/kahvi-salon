@@ -23,7 +23,7 @@ const json = async (res) => (res.status === 204 ? null : res.json());
 const login = await json(await fetch(API + '/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: EMAIL, password: PASSWORD }) }));
 const auth = { Authorization: 'Bearer ' + login.token, 'Content-Type': 'application/json' };
 const services = await json(await fetch(API + '/services'));
-const svc = services.find((s) => s.name === "Men's Haircut");
+const svc = services.find((s) => s.name === "Hair Cut");
 let phoneCounter = Number(String(Date.now()).slice(-4));
 
 async function bookViaApi(label) {

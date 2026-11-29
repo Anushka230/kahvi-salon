@@ -45,7 +45,7 @@ class MerchantPortalIntegrationTest extends AbstractIntegrationTest {
         jdbc.update("UPDATE salon_settings SET setting_value='true' WHERE setting_key IN ('sms.enabled','notify.admin.enabled')");
         jdbc.update("UPDATE salon_settings SET setting_value='' WHERE setting_key='notify.admin.phone'");
         ((MockSmsService) sms).clear();
-        serviceId = jdbc.queryForObject("SELECT id FROM services WHERE name = 'Men''s Haircut'", UUID.class);
+        serviceId = jdbc.queryForObject("SELECT id FROM services WHERE name = 'Hair Cut'", UUID.class);
         List<TimeWindowDto> hours = new ArrayList<>();
         List<BreakDto> breaks = new ArrayList<>();
         for (int d : new int[]{1, 2, 4, 5}) { hours.add(new TimeWindowDto(d, LocalTime.of(10, 0), LocalTime.of(20, 0))); }
@@ -81,7 +81,7 @@ class MerchantPortalIntegrationTest extends AbstractIntegrationTest {
 
         JsonNode feed = body(mvc.perform(get("/api/admin/notifications").header("Authorization", token)).andExpect(status().isOk()).andReturn());
         assertThat(feed.get("unreadCount").asInt()).isEqualTo(1);
-        assertThat(feed.get("items").get(0).get("message").asText()).contains(ref).contains("Jane Doe").contains("Men's Haircut");
+        assertThat(feed.get("items").get(0).get("message").asText()).contains(ref).contains("Jane Doe").contains("Hair Cut");
         assertThat(feed.get("items").get(0).get("referenceNumber").asText()).isEqualTo(ref);
 
         // the owner got an SMS at the configured number, logged as ADMIN_NEW_BOOKING
@@ -125,7 +125,7 @@ class MerchantPortalIntegrationTest extends AbstractIntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON).content("{\"notes\":\"Prefers morning slots\"}")).andExpect(status().isOk()).andReturn());
         assertThat(detail.get("notes").asText()).isEqualTo("Prefers morning slots");
         assertThat(detail.get("appointments")).hasSize(1);
-        assertThat(detail.get("appointments").get(0).get("serviceName").asText()).isEqualTo("Men's Haircut");
+        assertThat(detail.get("appointments").get(0).get("serviceName").asText()).isEqualTo("Hair Cut");
 
         String csv = mvc.perform(get("/api/admin/customers/export").header("Authorization", token)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertThat(csv).contains("Name,Email,Phone,SMS consent").contains("Jane Doe").contains("+16305550142").contains("Prefers morning slots");

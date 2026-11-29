@@ -11,7 +11,7 @@ public interface StaffRepository extends JpaRepository<Staff, UUID> {
     List<Staff> findByActiveTrueOrderByFullNameAsc();
     List<Staff> findAllByOrderByFullNameAsc();
 
-    /** Row lock used to serialise concurrent bookings for the same stylist. */
+    /** Row lock used to serialise concurrent bookings for the same specialist. */
     @Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     @Query("select s from Staff s where s.id = :id")
     Optional<Staff> lockById(@Param("id") UUID id);

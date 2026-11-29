@@ -18,7 +18,7 @@ import { FieldError } from '../../shared/components/field-error';
 import { PageHero } from '../../shared/components/page-hero';
 import { Price } from '../../shared/components/price';
 
-export const STEPS = ['Service', 'Stylist', 'Date & Time', 'Your Details'];
+export const STEPS = ['Service', 'Specialist', 'Date & Time', 'Your Details'];
 
 @Component({
   selector: 'app-booking',
@@ -40,7 +40,7 @@ export class Booking {
   protected readonly catalog = loadable(forkJoin({ categories: this.api.categories(), services: this.api.services(), staff: this.api.staff() }));
 
   protected readonly selectedService = signal<ServiceItem | null>(null);
-  protected readonly selectedStaffId = signal<string | null>(null); // null = any available stylist
+  protected readonly selectedStaffId = signal<string | null>(null); // null = any available specialist
   protected readonly selectedDate = signal<string | null>(null);
   protected readonly selectedSlot = signal<Slot | null>(null);
   protected readonly slots = signal<Slot[]>([]);
@@ -86,7 +86,7 @@ export class Booking {
     return paymentSummary(this.onlineAvailable() ? this.form.controls.paymentMethod.value : 'PAY_AT_SALON', 'UNPAID');
   }
 
-  protected readonly staffName = computed(() => this.currentStaff()?.fullName ?? 'Any available stylist');
+  protected readonly staffName = computed(() => this.currentStaff()?.fullName ?? 'Any available specialist');
   private staffList: StaffMember[] = [];
   private currentStaff(): StaffMember | null { return this.staffList.find((s) => s.id === this.selectedStaffId()) ?? null; }
 

@@ -1,0 +1,23 @@
+<app-page-hero eyebrow="Our menu" title="Our Services" subtitle="Discover our range of facials, hair, nails, massage, makeup, threading and waxing, tailored to you. Where no price is listed, please contact the salon." />
+
+<section class="section">
+  <div class="container">
+    @if (state(); as s) {
+      @if (s.status === 'loading') { <div class="spinner" role="status" aria-label="Loading services"></div> }
+      @if (s.status === 'error') { <div class="alert alert--error" role="alert">{{ s.message }}</div> }
+      @if (s.status === 'ready') {
+        <div class="tabs" role="tablist" aria-label="Service categories">
+          <button class="tab" role="tab" type="button" id="cat-all" [class.is-active]="selected() === 'ALL'" [attr.aria-selected]="selected() === 'ALL'" (click)="selected.set('ALL')">All</button>
+          @for (c of pills(s.data); track c.id) {
+            <button class="tab" role="tab" type="button" [class.is-active]="selected() === c.id" [attr.aria-selected]="selected() === c.id" (click)="selected.set(c.id)">{{ c.name }}</button>
+          }
+        </div>
+
+        <div class="grid grid--cards fade-in" role="tabpanel">
+          @for (svc of visible(s.data); track svc.id) { <app-service-card [service]="svc" /> }
+        </div>
+        @if (visible(s.data).length === 0) { <p class="empty">Services will be listed here soon.</p> }
+      }
+    }
+  </div>
+</section>

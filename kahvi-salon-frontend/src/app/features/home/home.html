@@ -1,9 +1,9 @@
 <section class="hero">
   <div class="container">
     <div class="hero__inner fade-in">
-      <span class="eyebrow">Kahvi Hair Salon &middot; Bolingbrook, Illinois</span>
-      <h1>Your Hair, Your Style, Your Confidence.</h1>
-      <p>Kahvi Hair Salon is a place to feel looked after. Whether you are here for a fresh cut, new color or a special occasion style, we take the time to get it right for you.</p>
+      <span class="eyebrow">Kahvi Beauty Salon &middot; Bolingbrook, Illinois</span>
+      <h1>Your Beauty, Your Style, Your Confidence.</h1>
+      <p>Kahvi Beauty Salon is a place to feel looked after. Whether you are here for a facial, a fresh cut, nails, a massage or a special occasion look, we take the time to get it right for you.</p>
       <div class="hero__actions">
         <a class="btn btn--primary" routerLink="/book">Book Appointment</a>
         <a class="btn btn--light" routerLink="/services">Explore Services</a>
@@ -17,7 +17,7 @@
     <div class="section__head">
       <span class="eyebrow">What we do</span>
       <h2>Featured Services</h2>
-      <p class="lead">Haircuts, color, treatments and styling, tailored to you.</p>
+      <p class="lead">Facials, hair, nails, massage, makeup and more, tailored to you.</p>
     </div>
     @if (services(); as s) {
       @if (s.status === 'loading') { <div class="spinner" role="status" aria-label="Loading services"></div> }
@@ -114,6 +114,6 @@
         <a class="btn btn--outline" [href]="store.mapsLinkUrl()" target="_blank" rel="noopener">Get directions</a>
       </div>
     </div>
-    <iframe class="map-frame" title="Map showing the location of Kahvi Hair Salon" loading="lazy" referrerpolicy="no-referrer-when-downgrade" [src]="store.mapEmbed()"></iframe>
+    <iframe class="map-frame" title="Map showing the location of Kahvi Beauty Salon" loading="lazy" referrerpolicy="no-referrer-when-downgrade" [src]="store.mapEmbed()"></iframe>
   </div>
 </section>

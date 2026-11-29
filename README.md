@@ -1,4 +1,4 @@
-# Kahvi Hair Salon Inc. — Website, Booking & Admin
+# Kahvi Beauty Salon (Kahvi Hair Salon Inc.) — Website, Booking & Admin
 
 Full-stack application for **Kahvi Hair Salon Inc.** (518 W Boughton Rd, Bolingbrook, IL · +1 (630) 759-3950):
 public website, dynamic online booking, SMS notifications and a secure admin dashboard.
@@ -28,7 +28,7 @@ Two independent apps that talk only over REST. All business times use **America/
 - **Opening hours** are seeded as *provisional* (Mon/Tue/Thu/Fri 10–8, Sat 9–5, Wed & Sun closed). The site shows a "provisional" note until the owner ticks *verified* in **Admin → Settings → Opening hours**.
 - **Prices** are empty → the site shows **"Contact salon for pricing"**. Set prices in **Admin → Services**.
 - **Durations** are starting defaults (e.g. 30 min men's cut, 3 h balayage) and are needed for scheduling — review them.
-- **Stylists:** none are seeded in production. Add real staff + working hours in **Admin → Staff**. (The `dev` profile creates one clearly-labelled "Demo Stylist (placeholder)" so the flow can be demonstrated.)
+- **Specialists:** none are seeded in production. Add real staff + working hours in **Admin → Staff**. (The `dev` profile creates one clearly-labelled "Demo Specialist (placeholder)" so the flow can be demonstrated.)
 - **Reviews** on the home page are clearly marked placeholders. Replace with verified reviews.
 - **Photos:** no licensed photography is bundled. Cards show monogram placeholders. Upload service/gallery photos in the admin, and drop a hero photo at `kahvi-salon-frontend/public/images/hero.jpg` (it is picked up automatically; a gradient shows without it).
 - **Waxing** is not listed (only add it in Admin → Services once the salon confirms it).
@@ -54,8 +54,8 @@ kahvi-salon/
 
 ## Key design decisions
 
-- **Double-booking prevention, three layers:** (1) bookings take a row lock (`SELECT … FOR UPDATE`) on the stylist, (2) the exact slot is **re-validated server-side** against live hours/breaks/holidays/appointments inside that lock, (3) a PostgreSQL **exclusion constraint** (`appointments_no_overlap`, `tstzrange` + `btree_gist`) rejects overlapping active appointments even if app logic is bypassed. Tested with 16 simultaneous requests for one slot → exactly 1 succeeds, 15 get HTTP 409; and "any stylist" with two stylists → exactly 2 succeed.
-- **Availability is never hard-coded in Angular.** `GET /api/appointments/availability` computes slots from business hours ∩ stylist hours − breaks − existing bookings (+ buffer), minimum notice, advance limit, holidays. The calendar in the UI only greys out days that can never be bookable; real times always come from the API.
+- **Double-booking prevention, three layers:** (1) bookings take a row lock (`SELECT … FOR UPDATE`) on the specialist, (2) the exact slot is **re-validated server-side** against live hours/breaks/holidays/appointments inside that lock, (3) a PostgreSQL **exclusion constraint** (`appointments_no_overlap`, `tstzrange` + `btree_gist`) rejects overlapping active appointments even if app logic is bypassed. Tested with 16 simultaneous requests for one slot → exactly 1 succeeds, 15 get HTTP 409; and "any specialist" with two specialists → exactly 2 succeed.
+- **Availability is never hard-coded in Angular.** `GET /api/appointments/availability` computes slots from business hours ∩ specialist hours − breaks − existing bookings (+ buffer), minimum notice, advance limit, holidays. The calendar in the UI only greys out days that can never be bookable; real times always come from the API.
 - **Server is the authority** for price, duration, status and roles. The booking request contains no price/duration/status; extra fields are ignored (tested). Appointments snapshot the price at booking time.
 - **Customer lookup** requires **reference number + booking phone**; mismatches return a generic 404 and the response omits email/phone.
 - **Revenue** on the dashboard counts only payments an admin explicitly records when completing an appointment — never estimated from prices.
@@ -81,7 +81,7 @@ cd kahvi-salon-backend
 export DB_PASSWORD=choose-a-password
 export ADMIN_BOOTSTRAP_EMAIL=owner@example.com            # first start only
 export ADMIN_BOOTSTRAP_PASSWORD='a-strong-12+char-pass'   # no default exists anywhere
-mvn spring-boot:run                                       # dev profile: mock SMS + demo stylist
+mvn spring-boot:run                                       # dev profile: mock SMS + demo specialist
 ```
 API: <http://localhost:8080> · Swagger UI: <http://localhost:8080/swagger-ui.html> · OpenAPI JSON: `/v3/api-docs`.
 (Windows PowerShell: `$env:DB_PASSWORD="..."` etc.)
@@ -115,10 +115,10 @@ Restart; the log line `SMS provider: Twilio` confirms it (Admin → Settings →
 
 **Compliance (US):** Twilio requires **A2P 10DLC registration** (or toll-free verification) before US business SMS is delivered reliably. The booking form collects explicit, optional consent with disclosure (purpose, frequency, rates, STOP). Twilio handles STOP/HELP automatically on registered senders. Consent is stored per appointment/customer with a timestamp, and no SMS is sent without it. Have counsel review the wording before launch.
 
-Messages: booked ("we received your request"), **confirmed** (`Hi [Name], your appointment at Kahvi Hair Salon is confirmed for [Date] at [Time]. Service: [Service]. We look forward to seeing you!`), cancelled, rescheduled, and a reminder ~24 h before.
+Messages: booked ("we received your request"), **confirmed** (`Hi [Name], your appointment at Kahvi Beauty Salon is confirmed for [Date] at [Time]. Service: [Service]. We look forward to seeing you!`), cancelled, rescheduled, and a reminder ~24 h before.
 
 ## Admin dashboard (`/admin`)
-Dashboard (totals, today, upcoming, pending, completed, cancelled, no-show, recorded revenue) · Appointments (search by name/mobile/reference; filter by date, service, stylist, status; confirm, reschedule, cancel, complete with payment, no-show, details) · Services (add/edit/deactivate/delete, categories, price, duration, description, photo) · Staff (hours per weekday, breaks, specialization, active) · Gallery (upload/edit/delete by category) · Settings (opening hours, holidays, booking advance/notice/buffer/slot interval/cancellation rules, contact details, SMS) · Messages & SMS log.
+Dashboard (totals, today, upcoming, pending, completed, cancelled, no-show, recorded revenue) · Appointments (search by name/mobile/reference; filter by date, service, specialist, status; confirm, reschedule, cancel, complete with payment, no-show, details) · Services (add/edit/deactivate/delete, categories, price, duration, description, photo) · Staff (hours per weekday, breaks, specialization, active) · Gallery (upload/edit/delete by category) · Settings (opening hours, holidays, booking advance/notice/buffer/slot interval/cancellation rules, contact details, SMS) · Messages & SMS log.
 
 ## API overview
 Full interactive docs in Swagger. Highlights:
@@ -158,7 +158,7 @@ Swagger UI is enabled in all profiles; to hide it in production set `SPRINGDOC_A
 
 ## Pre-launch checklist
 - [ ] Confirm opening hours with the owner → tick *verified*
-- [ ] Add real stylists + working hours/breaks
+- [ ] Add real specialists + working hours/breaks
 - [ ] Set prices (or leave "Contact salon for pricing") and review durations
 - [ ] Upload service photos, gallery photos, hero image
 - [ ] Replace review placeholders with verified reviews (or remove the section)
@@ -170,7 +170,7 @@ Swagger UI is enabled in all profiles; to hide it in production set `SPRINGDOC_A
 ## Known limitations
 - JWT is kept in `sessionStorage` (cleared when the tab closes); the backend re-validates the user and role on every call. No refresh tokens / password reset flow yet (admins can be re-created via `/api/auth/register`).
 - Rate limiting is in-memory (per instance).
-- One working window per weekday per stylist (use breaks for split shifts).
+- One working window per weekday per specialist (use breaks for split shifts).
 - Customer self-service is lookup + cancel; rescheduling is done by the salon (admin) and the customer is notified by SMS.
 - No online payments: payments are recorded manually by the admin at completion.
 
@@ -221,3 +221,6 @@ The web app is built as **two separate sites from one codebase**. They have diff
 
 
 Daily development update.
+## Service catalog (beauty salon)
+
+The menu is a **beauty salon** catalog (Facial, Hair, Nails, Massage, Makeup, Threading, Waxing — 21 services) taken from the reference project <https://github.com/kavyanerella65/beauty-parlour-appointment-system> (MIT; see `THIRD_PARTY_NOTICES.md`), loaded by migration `V7__beauty_salon_catalog.sql`. Prices are intentionally empty (the reference used rupees) so the site shows "Contact salon for pricing" until the owner sets prices in **Admin → Services**. Replace the sample photos in `public/images` with the salon's own before a commercial launch.

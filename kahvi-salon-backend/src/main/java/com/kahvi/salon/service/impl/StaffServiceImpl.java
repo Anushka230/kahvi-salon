@@ -119,7 +119,7 @@ public class StaffServiceImpl implements StaffService {
     public void delete(UUID id) {
         Staff s = find(id);
         if (appointments.existsByStaffId(id)) {
-            throw new ConflictException("This stylist has appointments and cannot be deleted. Deactivate them instead.");
+            throw new ConflictException("This specialist has appointments and cannot be deleted. Deactivate them instead.");
         }
         staffRepo.delete(s);
     }

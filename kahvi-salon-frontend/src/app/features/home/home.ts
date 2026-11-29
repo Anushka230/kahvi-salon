@@ -23,10 +23,10 @@ export class Home {
   protected stars(n: number): string { return '★'.repeat(n) + '☆'.repeat(5 - n); }
 
   protected readonly features = [
-    { icon: '01', title: 'Personalized consultations', text: 'We listen first, then recommend a look that suits your hair, your routine and your style.' },
+    { icon: '01', title: 'Personalized consultations', text: 'We listen first, then recommend a look that suits you, your routine and your style.' },
     { icon: '02', title: 'A calm, welcoming space', text: 'A relaxed salon environment where you can unwind while you are cared for.' },
-    { icon: '03', title: 'Services for every need', text: 'From everyday haircuts to color, treatments and special occasion styling, all in one place.' },
-    { icon: '04', title: 'Booking made simple', text: 'Choose your service and stylist, pick a time that works, and get a confirmation by text.' },
+    { icon: '03', title: 'Services for every need', text: 'From facials and hair to nails, massage, makeup, threading and waxing, all in one place.' },
+    { icon: '04', title: 'Booking made simple', text: 'Choose your service and specialist, pick a time that works, and get a confirmation by text.' },
   ];
 
   // Clearly marked placeholders: replace with verified customer reviews (with permission) before launch.

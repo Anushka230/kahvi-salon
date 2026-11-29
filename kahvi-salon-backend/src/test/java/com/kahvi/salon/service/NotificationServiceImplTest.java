@@ -75,7 +75,7 @@ class NotificationServiceImplTest {
         ArgumentCaptor<String> body = ArgumentCaptor.forClass(String.class);
         verify(sms).send(eq("+16305550142"), body.capture());
         assertThat(body.getValue()).isEqualTo(
-                "Hi Jane, your appointment at Kahvi Hair Salon is confirmed for Tuesday, January 12 at 10:00 AM. Service: Balayage. We look forward to seeing you!");
+                "Hi Jane, your appointment at Kahvi Beauty Salon is confirmed for Tuesday, January 12 at 10:00 AM. Service: Balayage. We look forward to seeing you!");
         var log = ArgumentCaptor.forClass(SmsLog.class);
         verify(logs).save(log.capture());
         assertThat(log.getValue().getStatus()).isEqualTo(SmsStatus.SENT);

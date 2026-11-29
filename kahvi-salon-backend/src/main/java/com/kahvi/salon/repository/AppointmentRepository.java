@@ -29,7 +29,7 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID>,
     boolean existsByServiceId(UUID serviceId);
     boolean existsByStaffId(UUID staffId);
 
-    /** Active appointments of a stylist whose blocked window overlaps [from, to). */
+    /** Active appointments of a specialist whose blocked window overlaps [from, to). */
     @Query("""
         select a from Appointment a
         where a.staff.id = :staffId and a.status in ('PENDING','CONFIRMED')

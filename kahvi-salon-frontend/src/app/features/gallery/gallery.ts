@@ -12,6 +12,11 @@ const CATEGORY_LABELS: Record<GalleryCategory, string> = {
   BALAYAGE: 'Balayage',
   HAIR_TRANSFORMATIONS: 'Hair Transformations',
   STYLING: 'Styling',
+  FACIALS: 'Facials',
+  NAILS: 'Nails',
+  MAKEUP: 'Makeup',
+  MASSAGE: 'Massage',
+  THREADING_WAXING: 'Threading & Waxing',
 };
 
 @Component({
