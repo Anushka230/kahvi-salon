@@ -4,6 +4,13 @@ spring:
     username: ${TEST_DB_USERNAME:kahvi}
     password: ${TEST_DB_PASSWORD:kahvi_dev_password}
 app:
+  jwt:
+    secret: test-secret-test-secret-test-secret-0123456789
+  admin-bootstrap:
+    email: it-admin@kahvi.test
+    password: Integration-Test-Pass-1
+  upload:
+    dir: target/test-uploads
   scheduling:
     enabled: false
   rate-limit:
@@ -15,10 +22,3 @@ app:
     app-base-url: http://localhost:4200
 stripe:
   webhook-secret: whsec_test_secret_for_unit_tests
-  jwt:
-    secret: test-secret-test-secret-test-secret-0123456789
-  admin-bootstrap:
-    email: it-admin@kahvi.test
-    password: Integration-Test-Pass-1
-  upload:
-    dir: target/test-uploads

@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 
-import { adminGuard, loginPageGuard } from './core/guards/auth.guard';
+import { adminGuard, loginPageGuard, staffGuard } from './core/guards/auth.guard';
 
 /**
  * MERCHANT portal routes (the salon owner's business dashboard). Built into its own site: the merchant build replaces
@@ -14,6 +14,8 @@ export const routes: Routes = [
     title: 'Sign in | Kahvi Merchant Portal',
     loadComponent: () => import('./features/admin/login/admin-login').then((m) => m.AdminLogin),
   },
+  { path: 'sso', title: 'Signing in | Kahvi', loadComponent: () => import('./features/staff/sso').then((m) => m.Sso) },
+  { path: 'staff', canActivate: [staffGuard], title: 'Staff | Kahvi', loadComponent: () => import('./features/staff/staff-dashboard').then((m) => m.StaffDashboard) },
   {
     path: 'admin',
     canActivate: [adminGuard],

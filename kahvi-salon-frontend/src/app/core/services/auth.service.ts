@@ -25,6 +25,7 @@ export class AuthService {
   });
   readonly isAuthenticated = computed(() => this.token() !== null);
   readonly isAdmin = computed(() => this.isAuthenticated() && this.user()?.role === 'ADMIN');
+  readonly isStaff = computed(() => this.isAuthenticated() && this.user()?.role === 'STAFF');
   readonly isCustomer = computed(() => this.isAuthenticated() && this.user()?.role === 'CUSTOMER');
 
   /** identifier = email, or (customers) mobile number. remember = keep the login after the browser is closed. */
@@ -35,6 +36,23 @@ export class AuthService {
   /** Public customer sign-up (CUSTOMER role: can never reach the merchant dashboard). Signs the customer in. */
   registerCustomer(fullName: string, email: string, phone: string, password: string): Observable<AuthResponse> {
     return this.http.post<AuthResponse>(environment.apiUrl + '/auth/register-customer', { fullName, email, phone, password }).pipe(tap((res) => this.start(res)));
+  }
+
+  /** Hands the current session to the other portal (admin/staff sign in on the customer-site page, then continue on the merchant portal). */
+  handoffFragment(): string | null {
+    const s = this.session();
+    return s ? btoa(unescape(encodeURIComponent(JSON.stringify(s)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') : null;
+  }
+
+  /** Accepts a session handed over by the customer site (validated: shape, role and expiry). */
+  adopt(fragment: string): boolean {
+    try {
+      const b64 = fragment.replace(/-/g, '+').replace(/_/g, '/');
+      const s = JSON.parse(decodeURIComponent(escape(atob(b64)))) as Session;
+      if (!s?.token || !s.user?.role || !['ADMIN', 'STAFF'].includes(s.user.role) || this.isExpired(s)) return false;
+      this.start({ token: s.token, expiresAt: s.expiresAt, user: s.user }, false);
+      return true;
+    } catch { return false; }
   }
 
   /** Customer sign-in with a Google ID token (verified by the backend). */

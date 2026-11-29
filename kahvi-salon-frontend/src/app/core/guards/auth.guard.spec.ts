@@ -10,7 +10,7 @@ describe('admin route guards', () => {
 
   beforeEach(() => {
     isAdmin.set(false);
-    TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: AuthService, useValue: { isAdmin } }] });
+    TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: AuthService, useValue: { isAdmin, isStaff: signal(false) } }] });
   });
 
   it('redirects signed-out visitors to /admin/login and remembers where they were going', () => {

@@ -17,6 +17,7 @@ import org.springframework.stereotype.Component;
  * There is no default password anywhere in the code. After the first start, remove the variables.
  */
 @Component
+@org.springframework.core.annotation.Order(1)   // before the demo-account seeder, which would otherwise make the users table non-empty
 public class AdminBootstrap implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(AdminBootstrap.class);

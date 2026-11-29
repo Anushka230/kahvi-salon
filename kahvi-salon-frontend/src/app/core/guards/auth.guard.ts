@@ -14,6 +14,7 @@ export const adminGuard: CanActivateFn & CanActivateChildFn = (_route, state) =>
 /** Signed-in admins skip the login page. */
 export const loginPageGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
+  if (auth.isStaff()) return inject(Router).createUrlTree(['/staff']);
   return auth.isAdmin() ? inject(Router).createUrlTree(['/admin/dashboard']) : true;
 };
 
@@ -21,4 +22,11 @@ export const loginPageGuard: CanActivateFn = () => {
 export const customerGuard: CanActivateFn = (_route, state) => {
   const auth = inject(AuthService);
   return auth.isCustomer() ? true : inject(Router).createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
+};
+
+/** The staff dashboard needs a STAFF login. */
+export const staffGuard: CanActivateFn = () => {
+  const auth = inject(AuthService);
+  if (auth.isStaff()) return true;
+  return inject(Router).createUrlTree([auth.isAdmin() ? '/admin/dashboard' : '/admin/login']);
 };

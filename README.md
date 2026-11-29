@@ -241,3 +241,9 @@ A floating chat widget on the customer site calls `POST /api/chat` (rate-limited
 - **After login** customers land on `/account`: welcome card, Total/Done/Active/Cancelled tiles and recent activity. Google sign-ups add their mobile number there so their bookings (matched by email + phone) appear.
 - **Pay after booking:** the confirmation page offers "Pay online now" for any unpaid pay-at-salon booking when a payment provider is connected and the service has a price.
 - **Sample team (V9):** 5 placeholder specialists with stock portraits (`public/images/team/`, see CREDITS.md). Replace them in Merchant portal -> Staff. Their earnings appear under *Dashboard -> Specialists & earnings* as bookings are paid.
+
+## Unified sign-in, demo credentials and the staff dashboard
+
+- **One sign-in page** (`/login` on the customer site, JWT): customers go to their dashboard; **admin and staff** sign in on the same page and are continued on the merchant portal (the session is handed over in the URL fragment, which is stripped immediately). Staff land on `/staff` (their own appointments, call links, today/month earnings); admins on `/admin/dashboard`.
+- **Staff accounts:** an admin creates a user with role `STAFF`; the `users.staff_id` column links it to a specialist (`V10`).
+- **Demo credentials (DEMO ONLY):** with `DEMO_ACCOUNTS=true` the backend creates `admin@kahvi.demo`, `staff@kahvi.demo`, `customer@kahvi.demo` and publishes their passwords on the sign-in page. **Anyone can use the demo admin account, which has full access to the merchant data.** Set `DEMO_ACCOUNTS=false` (the default) and redeploy before real customers use the site, then optionally delete those three users.

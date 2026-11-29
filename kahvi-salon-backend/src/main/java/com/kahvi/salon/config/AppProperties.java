@@ -28,6 +28,10 @@ public final class AppProperties {
     @ConfigurationProperties(prefix = "google")
     public record Google(String clientId) { }
 
+    /** Public demo logins (admin / staff / customer) shown on the sign-in page. Turn OFF (DEMO_ACCOUNTS=false) before real customers use the site. */
+    @ConfigurationProperties(prefix = "app.demo-accounts")
+    public record DemoAccounts(boolean enabled) { }
+
     @ConfigurationProperties(prefix = "razorpay")
     public record Razorpay(String keyId, String keySecret, String webhookSecret) {
         public boolean configured() { return keyId != null && !keyId.isBlank() && keySecret != null && !keySecret.isBlank(); }

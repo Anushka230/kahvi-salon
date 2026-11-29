@@ -2,8 +2,11 @@ import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
+import { environment } from '../../../environments/environment';
 import { AuthService } from '../../core/services/auth.service';
+import { Redirector } from '../../core/services/redirect.service';
 import { SalonStore } from '../../core/services/salon-store.service';
+import { DemoAccount } from '../../core/models/api.models';
 import { problemMessage } from '../../core/util/errors';
 import { phoneValidator } from '../../core/util/validators';
 import { Alert } from '../../shared/components/alert';
@@ -73,6 +76,17 @@ import { GoogleButton } from '../../shared/components/google-button';
 
         <div class="auth-divider"><span>or continue with</span></div>
         <app-google-button (credential)="google($event)" />
+
+        @if (!register && store.settings()?.demoAccounts?.length) {
+          <p class="muted center" style="margin:1.4rem 0 .6rem;font-size:.8rem">Demo Credentials</p>
+          <div class="demo-grid">
+            @for (a of store.settings()!.demoAccounts!; track a.email) {
+              <button type="button" class="demo-card" (click)="fill(a)">
+                <strong>{{ a.label }}</strong><span>{{ a.email }}</span><span>{{ a.password }}</span>
+              </button>
+            }
+          </div>
+        }
       </div>
     </section>
   `,
@@ -84,6 +98,11 @@ import { GoogleButton } from '../../shared/components/google-button';
     .auth-row { display: flex; justify-content: space-between; align-items: center; margin: .2rem 0 .6rem; font-size: .92rem; }
     .auth-check { display: inline-flex; gap: .5rem; align-items: center; cursor: pointer; }
     .auth-link { background: none; border: 0; padding: 0; font: inherit; color: var(--champagne-dark); cursor: pointer; }
+    .demo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: .6rem; }
+    .demo-card { text-align: left; background: var(--cream); border: 0; border-radius: 10px; padding: .6rem .7rem; cursor: pointer; font: inherit; display: flex; flex-direction: column; gap: 2px; }
+    .demo-card:hover { background: var(--beige); }
+    .demo-card strong { color: var(--champagne-dark); }
+    .demo-card span { font-size: .72rem; color: var(--brown-soft); word-break: break-all; }
     .auth-divider { display: flex; align-items: center; gap: .8rem; margin: 1.4rem 0 1rem; color: var(--brown-soft); font-size: .85rem; }
     .auth-divider::before, .auth-divider::after { content: ''; flex: 1; height: 1px; background: var(--line); }
   `],
@@ -94,6 +113,7 @@ export class AuthPage {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   protected readonly store = inject(SalonStore);
+  private readonly redirect = inject(Redirector);
 
   protected readonly register = this.route.snapshot.data['mode'] === 'register';
   protected readonly loading = signal(false);
@@ -125,6 +145,20 @@ export class AuthPage {
     void this.router.navigateByUrl(ret && ret.startsWith('/') && !ret.startsWith('//') ? ret : '/account');
   }
 
+  /** Admin / staff sign in here too (like the reference): continue on the merchant portal with the same login. */
+  private toMerchantPortal(): void {
+    const fragment = this.auth.handoffFragment();
+    const base = environment.merchantUrl;
+    this.auth.logout();   // the customer site keeps no staff session
+    if (!fragment || !base) { this.error.set('Salon staff sign in on the merchant portal.'); return; }
+    this.redirect.to(base + '/sso#s=' + fragment);
+  }
+
+  protected fill(a: DemoAccount): void {
+    this.form.patchValue({ identifier: a.email, password: a.password });
+    this.error.set(null);
+  }
+
   protected submit(): void {
     this.error.set(null);
     if (this.form.invalid) { this.form.markAllAsTouched(); return; }
@@ -136,11 +170,7 @@ export class AuthPage {
     call.subscribe({
       next: () => {
         this.loading.set(false);
-        if (!this.auth.isCustomer()) {   // owners sign in on the merchant portal, not here
-          this.auth.logout();
-          this.error.set('Salon staff sign in on the merchant portal.');
-          return;
-        }
+        if (!this.auth.isCustomer()) { this.toMerchantPortal(); return; }
         this.done();
       },
       error: (e: unknown) => { this.loading.set(false); this.error.set(problemMessage(e, this.register ? 'Could not create your account.' : 'Could not sign in. Check your details and try again.')); },

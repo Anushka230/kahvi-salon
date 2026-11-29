@@ -49,6 +49,8 @@ app:
     enabled: true
   cron:
     secret: ${CRON_SECRET:}
+  demo-accounts:
+    enabled: ${DEMO_ACCOUNTS:false}
   # Optional: set ANTHROPIC_API_KEY so the chat assistant phrases answers with Claude (still limited to salon data).
   ai:
     api-key: ${ANTHROPIC_API_KEY:}

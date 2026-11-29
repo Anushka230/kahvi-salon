@@ -40,6 +40,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .requestMatchers("/actuator/health/**", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/uploads/**").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/register-customer", "/api/auth/google").permitAll()
+                .requestMatchers("/api/staff-portal/**").hasRole("STAFF")
                 .requestMatchers("/api/me/**").hasAnyRole("CUSTOMER", "ADMIN", "STAFF")
                 .requestMatchers(HttpMethod.GET, "/api/internal/cron/**").permitAll()   // protected by the shared secret in CronController
                 .requestMatchers("/api/admin/**", "/api/auth/register").hasRole("ADMIN")

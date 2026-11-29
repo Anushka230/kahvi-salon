@@ -124,9 +124,10 @@ export interface BookingSettings {
   cancellationPolicyText: string;
 }
 export interface ContactSettings { name: string; address: string; phone: string; email: string; }
+export interface DemoAccount { role: 'ADMIN' | 'STAFF' | 'CUSTOMER'; label: string; email: string; password: string; }
 export interface ChatSuggestion { label: string; link: string; }
 export interface ChatReply { reply: string; suggestions: ChatSuggestion[]; ai: boolean; }
-export interface PublicSettings { contact: ContactSettings; booking: BookingSettings; hoursVerified: boolean; timezone: string; paymentsProvider: PaymentsProvider; googleClientId?: string; }
+export interface PublicSettings { contact: ContactSettings; booking: BookingSettings; hoursVerified: boolean; timezone: string; paymentsProvider: PaymentsProvider; googleClientId?: string; demoAccounts?: DemoAccount[]; }
 export interface SmsSettings { enabled: boolean; reminderHours: number; provider?: string; }
 export interface GalleryPhoto { id: string; category: GalleryCategory; title: string | null; imageUrl: string; sortOrder: number; }
 export interface ContactRequest { name: string; email: string; phone: string | null; message: string; }
@@ -172,3 +173,8 @@ export interface AnCalendarDay { date: string; total: number; pending: number; c
 export interface AnCalendarMonth { month: string; days: AnCalendarDay[]; }
 export interface AnDailyRow { time: string; reference: string; customerName: string; phone: string; service: string; staff: string; status: string; price: number | null; paid: number; paymentMethod: string | null; paymentStatus: string; }
 export interface AnDailyReport { date: string; total: number; completed: number; cancelled: number; noShow: number; revenue: number; paymentMethods: AnMethod[]; services: AnService[]; rows: AnDailyRow[]; }
+
+// ---- staff portal
+export interface StaffMe { fullName: string; specialization: string | null; photoUrl: string | null; linked: boolean; }
+export interface StaffSummary { todayBookings: number; upcomingBookings: number; monthBookings: number; monthCompleted: number; monthEarnings: number; todayEarnings: number; }
+export interface StaffDay { date: string; total: number; completed: number; earnings: number; rows: AnDailyRow[]; }

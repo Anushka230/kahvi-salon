@@ -37,9 +37,10 @@ export class AdminLogin {
     this.auth.login(email.trim(), password).subscribe({
       next: () => {
         this.loading.set(false);
+        if (this.auth.isStaff()) { void this.router.navigateByUrl('/staff'); return; }
         if (!this.auth.isAdmin()) {
           this.auth.logout();
-          this.error.set('This account does not have access to the merchant portal.');
+          this.error.set('This account does not have access to the merchant portal. Customers sign in on the website.');
           return;
         }
         const ret = this.route.snapshot.queryParamMap.get('returnUrl');
