@@ -257,3 +257,5 @@ A floating chat widget on the customer site calls `POST /api/chat` (rate-limited
 ## One domain, two portals
 
 `npm run build:site` (frontend) builds both apps into `dist/site`: **`<domain>/user`** is the customer site (browse, book, view/cancel appointments) and **`<domain>/merchant`** is the merchant admin portal (bookings, customers, reports). `/` redirects to `/user`. Each app is built with its own base href, and shared images live at `<domain>/images`. Build env: `API_URL`, `CUSTOMER_URL=https://<domain>/user`, `MERCHANT_URL=https://<domain>/merchant`; on the backend set `APP_BASE_URL=https://<domain>/user` (payment return links). Local development still uses two dev servers (ports 4200 and 4300).
+
+**Two portals, two addresses, one backend:** besides the path-based setup above, the merchant portal is also deployed on its own address (`https://kahvi-salon-merchant.vercel.app`, built with `npm run build:merchant`). Both portals talk to the same API and database, so a booking made by a customer appears for the merchant immediately, and a merchant confirmation or cancellation shows up on the customer's page within seconds.
