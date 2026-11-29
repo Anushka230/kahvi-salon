@@ -1,0 +1,11 @@
+{
+  "name": "kahvi-salon",
+  "private": true,
+  "description": "Kahvi Beauty Salon: appointment booking, customer portal and merchant dashboard",
+  "scripts": {
+    "client": "npm --prefix client start",
+    "client:test": "npm --prefix client test -- --watch=false --browsers=ChromeHeadless",
+    "server": "cd server && mvn spring-boot:run",
+    "server:test": "cd server && mvn test"
+  }
+}

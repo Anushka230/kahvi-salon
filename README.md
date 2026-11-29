@@ -5,8 +5,8 @@ public website, dynamic online booking, SMS notifications and a secure admin das
 
 | Layer | Tech |
 |---|---|
-| Frontend (`kahvi-salon-frontend`) | Angular 20 (standalone components, lazy routes, signals, Reactive Forms, RxJS, functional guards/interceptors), TypeScript, SCSS |
-| Backend (`kahvi-salon-backend`) | Java 21, Spring Boot 3.5, Spring Web / Data JPA / Security, JWT (jjwt), Bean Validation, Flyway, springdoc-openapi, Twilio SDK |
+| Frontend (`client`) | Angular 20 (standalone components, lazy routes, signals, Reactive Forms, RxJS, functional guards/interceptors), TypeScript, SCSS |
+| Backend (`server`) | Java 21, Spring Boot 3.5, Spring Web / Data JPA / Security, JWT (jjwt), Bean Validation, Flyway, springdoc-openapi, Twilio SDK |
 | Database | PostgreSQL 16 (Flyway migrations, UUID keys, `btree_gist` exclusion constraint) |
 
 Two independent apps that talk only over REST. All business times use **America/Chicago** (DST-safe); instants are stored as UTC `timestamptz`.
@@ -30,7 +30,7 @@ Two independent apps that talk only over REST. All business times use **America/
 - **Durations** are starting defaults (e.g. 30 min men's cut, 3 h balayage) and are needed for scheduling — review them.
 - **Specialists:** none are seeded in production. Add real staff + working hours in **Admin → Staff**. (The `dev` profile creates one clearly-labelled "Demo Specialist (placeholder)" so the flow can be demonstrated.)
 - **Reviews** on the home page are clearly marked placeholders. Replace with verified reviews.
-- **Photos:** no licensed photography is bundled. Cards show monogram placeholders. Upload service/gallery photos in the admin, and drop a hero photo at `kahvi-salon-frontend/public/images/hero.jpg` (it is picked up automatically; a gradient shows without it).
+- **Photos:** no licensed photography is bundled. Cards show monogram placeholders. Upload service/gallery photos in the admin, and drop a hero photo at `client/public/images/hero.jpg` (it is picked up automatically; a gradient shows without it).
 - **Waxing** is not listed (only add it in Admin → Services once the salon confirms it).
 - **About page** copy is deliberately generic; no history/qualifications were invented.
 
@@ -38,18 +38,20 @@ Two independent apps that talk only over REST. All business times use **America/
 
 ```
 kahvi-salon/
-├─ kahvi-salon-backend/            Spring Boot API
+├─ server/            Spring Boot API
 │  ├─ src/main/java/com/kahvi/salon/
 │  │  ├─ config/  controller/  service/ (+impl/)  repository/  entity/  dto/
 │  │  ├─ mapper/  security/  exception/  scheduler/  sms/  validation/
 │  ├─ src/main/resources/{application*.yml, db/migration/V1__baseline.sql, V2__core_schema.sql}
 │  ├─ src/test/java/...            unit + integration tests
 │  ├─ Dockerfile  .env.example
-├─ kahvi-salon-frontend/           Angular app
+├─ client/           Angular app
 │  ├─ src/app/{core, shared, features/{home,about,services,gallery,contact,booking,admin}}
 │  ├─ e2e/booking.e2e.mjs          Playwright end-to-end test
 │  ├─ Dockerfile nginx.conf vercel.json netlify.toml .env.example
-├─ docker-compose.yml  .env.example  README.md
+├─ docs/               architecture.md + screenshots/
+├─ .github/workflows/  reminders.yml (5-minute reminder trigger)
+├─ package.json  docker-compose.yml  .env.example  README.md
 ```
 
 ## Key design decisions
@@ -77,7 +79,7 @@ Flyway creates the schema on first start (never Hibernate; `ddl-auto: validate`)
 
 ### 2. Backend
 ```bash
-cd kahvi-salon-backend
+cd server
 export DB_PASSWORD=choose-a-password
 export ADMIN_BOOTSTRAP_EMAIL=owner@example.com            # first start only
 export ADMIN_BOOTSTRAP_PASSWORD='a-strong-12+char-pass'   # no default exists anywhere
@@ -88,7 +90,7 @@ API: <http://localhost:8080> · Swagger UI: <http://localhost:8080/swagger-ui.ht
 
 ### 3. Frontend
 ```bash
-cd kahvi-salon-frontend
+cd client
 npm install
 npm start            # http://localhost:4200 (talks to http://localhost:8080/api, see src/environments)
 ```
@@ -135,11 +137,11 @@ Statuses: `PENDING → CONFIRMED → COMPLETED`, plus `CANCELLED`, `NO_SHOW`. Er
 ```bash
 # Backend: unit + integration. Integration tests need a PostgreSQL database `kahvi_salon_test`
 # (defaults: user kahvi / password kahvi_dev_password; override with TEST_DB_URL/USERNAME/PASSWORD).
-cd kahvi-salon-backend && mvn test
+cd server && mvn test
 USE_TESTCONTAINERS=true mvn test        # alternative: throw-away Docker PostgreSQL (needs Docker; not run here)
 
 # Frontend unit tests
-cd kahvi-salon-frontend && npm test -- --watch=false --browsers=ChromeHeadless
+cd client && npm test -- --watch=false --browsers=ChromeHeadless
 
 # End-to-end (start backend + `npm start` first; needs Chrome)
 E2E_ADMIN_EMAIL=... E2E_ADMIN_PASSWORD=... npm run e2e
@@ -150,8 +152,8 @@ E2E_ADMIN_EMAIL=... E2E_ADMIN_PASSWORD=... npm run e2e
 **Order:** database → backend → frontend (the frontend needs the backend URL; the backend needs the frontend URL for CORS).
 
 1. **Managed PostgreSQL** (Render, Railway, AWS RDS, Neon, Supabase…). Create a DB; the user must be allowed to `CREATE EXTENSION btree_gist` (trusted extension in PG 13+ for the DB owner).
-2. **Backend** (Render / Railway / AWS): deploy `kahvi-salon-backend` using its `Dockerfile` (or `mvn package` + `java -jar`). Set: `SPRING_PROFILES_ACTIVE=prod`, `DB_HOST`, `DB_PORT`, `DB_NAME` (or `SPRING_DATASOURCE_URL` with a full `jdbc:postgresql://…` URL), `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET` (32+ chars; the app refuses to start without it in prod), `CORS_ALLOWED_ORIGINS=https://your-site.vercel.app`, `PUBLIC_BASE_URL=https://your-api.example.com`, `ADMIN_BOOTSTRAP_EMAIL/PASSWORD` (first deploy only, then remove), optional Twilio variables. Mount a **persistent disk** at `UPLOAD_DIR` (default `/data/uploads` in Docker) or uploaded photos vanish on redeploy. Health check: `/actuator/health`. Run **one instance** (rate limiting and reminders are per-instance; reminders are duplicate-safe, rate limits are not shared).
-3. **Frontend** (Vercel or Netlify): project root `kahvi-salon-frontend`; set env var `API_URL=https://your-api.example.com/api`; build command `npm run build:prod` (already in `vercel.json` / `netlify.toml`), output `dist/kahvi-salon-frontend/browser`. SPA rewrites are configured so `/admin/login` and deep links work.
+2. **Backend** (Render / Railway / AWS): deploy `server` using its `Dockerfile` (or `mvn package` + `java -jar`). Set: `SPRING_PROFILES_ACTIVE=prod`, `DB_HOST`, `DB_PORT`, `DB_NAME` (or `SPRING_DATASOURCE_URL` with a full `jdbc:postgresql://…` URL), `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET` (32+ chars; the app refuses to start without it in prod), `CORS_ALLOWED_ORIGINS=https://your-site.vercel.app`, `PUBLIC_BASE_URL=https://your-api.example.com`, `ADMIN_BOOTSTRAP_EMAIL/PASSWORD` (first deploy only, then remove), optional Twilio variables. Mount a **persistent disk** at `UPLOAD_DIR` (default `/data/uploads` in Docker) or uploaded photos vanish on redeploy. Health check: `/actuator/health`. Run **one instance** (rate limiting and reminders are per-instance; reminders are duplicate-safe, rate limits are not shared).
+3. **Frontend** (Vercel or Netlify): project root `client`; set env var `API_URL=https://your-api.example.com/api`; build command `npm run build:prod` (already in `vercel.json` / `netlify.toml`), output `dist/client/browser`. SPA rewrites are configured so `/admin/login` and deep links work.
 4. Verify: open the site, check `/swagger-ui.html`, log in at `/admin/login`.
 
 Swagger UI is enabled in all profiles; to hide it in production set `SPRINGDOC_API_DOCS_ENABLED=false` and `SPRINGDOC_SWAGGER_UI_ENABLED=false`.
@@ -212,11 +214,11 @@ The web app is built as **two separate sites from one codebase**. They have diff
 **Env vars (public, per Vercel project):** `API_URL`, `MERCHANT_URL`, `CUSTOMER_URL` on both; `APP_TARGET=merchant` on the merchant project only. Local live-data mode: `npm run start:live` and `npm run start:merchant:live`.
 
 ## Current production setup (Vercel + Neon)
-- **Frontends:** two Vercel projects built from `kahvi-salon-frontend`: `kahvi-salon` (customer) and `kahvi-salon-merchant` (merchant), see above.
-- **Backend:** Vercel project `kahvi-salon-api` (`kahvi-salon-backend`), deployed from its `Dockerfile` with Vercel's **Container runtime (beta)**. All settings are encrypted Vercel environment variables (see `kahvi-salon-backend/.env.example`).
+- **Frontends:** two Vercel projects built from `client`: `kahvi-salon` (customer) and `kahvi-salon-merchant` (merchant), see above.
+- **Backend:** Vercel project `kahvi-salon-api` (`server`), deployed from its `Dockerfile` with Vercel's **Container runtime (beta)**. All settings are encrypted Vercel environment variables (see `server/.env.example`).
 - **Database:** Neon PostgreSQL. Use the **direct** host (no `-pooler`) with `DB_SSLMODE=require`; Flyway needs session-level locks.
 - Deploy with the CLI: `vercel deploy --prod` inside each folder (frontend needs `--build-env API_URL=https://<backend>/api`).
-- **Reminders:** serverless instances sleep, so `vercel.json` registers a cron that calls `GET /api/internal/cron/sms` (secured by `CRON_SECRET`; Vercel sends it automatically). On the Hobby plan Vercel cron runs at most once a day; on Pro, change the schedule in `kahvi-salon-backend/vercel.json` to e.g. `*/15 * * * *`.
+- **Reminders:** serverless instances sleep, so `vercel.json` registers a cron that calls `GET /api/internal/cron/sms` (secured by `CRON_SECRET`; Vercel sends it automatically). On the Hobby plan Vercel cron runs at most once a day; on Pro, change the schedule in `server/vercel.json` to e.g. `*/15 * * * *`.
 - **Limits of this setup:** the container filesystem is ephemeral (`/tmp`), so photos uploaded in the admin do not persist (bundled service/gallery photos do); cold starts take several seconds; rate limiting is per instance. For uploads, use object storage (e.g. Vercel Blob, S3) before relying on the upload feature.
 
 
