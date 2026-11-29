@@ -8,8 +8,12 @@ import java.util.List;
 public final class AnalyticsDto {
     private AnalyticsDto() { }
 
-    public record Kpis(long bookings, long completed, long cancelled, long noShow, BigDecimal revenue, BigDecimal averageSale,
+    public record Kpis(long bookings, long completed, long cancelled, long noShow, BigDecimal revenue, BigDecimal averageSale, long payments,
                        long uniqueCustomers, long newCustomers, long returningCustomers) { }
+
+    /** One recorded payment (money actually collected). */
+    public record PaymentRow(java.time.OffsetDateTime recordedAt, String reference, String customerName, String phone, String service, String staff,
+                             String method, BigDecimal amount) { }
 
     public record DayPoint(LocalDate date, long bookings, BigDecimal revenue) { }
 
@@ -28,7 +32,7 @@ public final class AnalyticsDto {
     public record Overview(LocalDate from, LocalDate to, Kpis kpis, List<DayPoint> byDay, List<HourPoint> byHour,
                            List<WeekdayPoint> byWeekday, List<ServiceStat> services, List<StaffStat> staff,
                            List<MethodStat> paymentMethods, List<CustomerStat> topCustomers,
-                           Integer peakHour, String peakWeekday) { }
+                           Integer peakHour, String peakWeekday, List<PaymentRow> payments) { }
 
     public record CalendarDay(LocalDate date, long total, long pending, long confirmed, long completed, long cancelled, long noShow) { }
 
@@ -38,5 +42,5 @@ public final class AnalyticsDto {
                            String status, BigDecimal price, BigDecimal paid, String paymentMethod, String paymentStatus) { }
 
     public record DailyReport(LocalDate date, long total, long completed, long cancelled, long noShow, BigDecimal revenue,
-                              List<MethodStat> paymentMethods, List<ServiceStat> services, List<DailyRow> rows) { }
+                              List<MethodStat> paymentMethods, List<ServiceStat> services, List<DailyRow> rows, List<PaymentRow> payments) { }
 }

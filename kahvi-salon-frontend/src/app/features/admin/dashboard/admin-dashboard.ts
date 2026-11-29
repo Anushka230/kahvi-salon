@@ -126,4 +126,23 @@ export class AdminDashboard {
   protected telHref(phone: string): string { return 'tel:' + phone.replace(/[^+\d]/g, ''); }
   protected shortDate(iso: string): string { return iso.slice(5).replace('-', '/'); }
   protected print(): void { window.print(); }
+
+  protected payTime(iso: string): string {
+    return new Date(iso).toLocaleString('en-US', { timeZone: 'America/Chicago', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  }
+  protected clockOf(iso: string): string {
+    return new Date(iso).toLocaleTimeString('en-US', { timeZone: 'America/Chicago', hour: 'numeric', minute: '2-digit' });
+  }
+
+  /** Round-number top of the day-by-day chart, so the axis reads naturally. */
+  protected axisMax(): number {
+    const m = Math.max(0, ...this.dayValues());
+    if (m <= 0) return 0;
+    const mag = Math.pow(10, Math.floor(Math.log10(m)));
+    return Math.ceil(m / mag) * mag;
+  }
+  protected barPct(v: number): number { const m = this.axisMax(); return m > 0 ? Math.max(v > 0 ? 2 : 0, Math.round((v / m) * 100)) : 0; }
+  protected tickLabel(v: number): string { return this.hourMetric() === 'revenue' ? this.money(v) : String(v); }
+  protected hasDaySales(): boolean { return this.dayValues().some((v) => v > 0); }
+  protected paymentsTotal(): number { return (this.overview()?.payments ?? []).reduce((a, p) => a + p.amount, 0); }
 }

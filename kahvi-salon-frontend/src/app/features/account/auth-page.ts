@@ -77,10 +77,10 @@ import { GoogleButton } from '../../shared/components/google-button';
         <div class="auth-divider"><span>or continue with</span></div>
         <app-google-button (credential)="google($event)" />
 
-        @if (!register && store.settings()?.demoAccounts?.length) {
+        @if (!register && demoCards().length) {
           <p class="muted center" style="margin:1.4rem 0 .6rem;font-size:.8rem">Demo Credentials</p>
           <div class="demo-grid">
-            @for (a of store.settings()!.demoAccounts!; track a.email) {
+            @for (a of demoCards(); track a.email) {
               <button type="button" class="demo-card" (click)="fill(a)">
                 <strong>{{ a.label }}</strong><span>{{ a.email }}</span><span>{{ a.password }}</span>
               </button>
@@ -153,6 +153,9 @@ export class AuthPage {
     if (!fragment || !base) { this.error.set('Salon staff sign in on the merchant portal.'); return; }
     this.redirect.to(base + '/sso#s=' + fragment);
   }
+
+  /** Admin and staff only: customers just sign up. */
+  protected demoCards(): DemoAccount[] { return (this.store.settings()?.demoAccounts ?? []).filter((a) => a.role !== 'CUSTOMER'); }
 
   protected fill(a: DemoAccount): void {
     this.form.patchValue({ identifier: a.email, password: a.password });

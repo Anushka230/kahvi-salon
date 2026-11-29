@@ -3,6 +3,7 @@ package com.kahvi.salon.service.impl;
 import com.kahvi.salon.config.SalonProperties;
 import com.kahvi.salon.dto.AnalyticsDto.*;
 import com.kahvi.salon.entity.Appointment;
+import com.kahvi.salon.entity.Customer;
 import com.kahvi.salon.entity.AppointmentStatus;
 import com.kahvi.salon.entity.Payment;
 import com.kahvi.salon.exception.BusinessRuleException;
@@ -52,10 +53,8 @@ public class AnalyticsServiceImpl implements AnalyticsService {
         return appointments.findByStartAtGreaterThanEqualAndStartAtLessThanOrderByStartAt(a, b);
     }
 
-    private Map<UUID, List<Payment>> paymentsByAppointment(List<Appointment> list) {
-        if (list.isEmpty()) return Map.of();
-        List<UUID> ids = list.stream().map(Appointment::getId).toList();
-        return payments.activeForAppointments(ids).stream().collect(Collectors.groupingBy(p -> p.getAppointment().getId()));
+    private List<Payment> collected(LocalDate from, LocalDate toInclusive) {
+        return payments.collectedBetween(from.atStartOfDay(zone()).toInstant(), toInclusive.plusDays(1).atStartOfDay(zone()).toInstant());
     }
 
     private static BigDecimal sum(List<Payment> ps) {
@@ -63,6 +62,14 @@ public class AnalyticsServiceImpl implements AnalyticsService {
     }
 
     private static boolean counts(Appointment a) { return a.getStatus() != AppointmentStatus.CANCELLED; }
+
+    private LocalDate dateOf(Payment p) { return p.getRecordedAt().atZone(zone()).toLocalDate(); }
+
+    private PaymentRow row(Payment p) {
+        Appointment a = p.getAppointment();
+        return new PaymentRow(p.getRecordedAt().atZone(zone()).toOffsetDateTime(), a.getReferenceNumber(), a.getCustomer().getFullName(), a.getCustomer().getPhone(),
+                a.getService().getName(), a.getStaff().getFullName(), p.getMethod(), p.getAmount());
+    }
 
     // ------------------------------------------------------------------ overview
     @Override
@@ -73,16 +80,13 @@ public class AnalyticsServiceImpl implements AnalyticsService {
         if (from.isAfter(to)) throw new BusinessRuleException("The start date must be on or before the end date.");
         if (java.time.temporal.ChronoUnit.DAYS.between(from, to) >= MAX_DAYS) throw new BusinessRuleException("Please choose a period of at most one year.");
 
-        List<Appointment> all = load(from, to);
-        Map<UUID, List<Payment>> pay = paymentsByAppointment(all);
+        List<Appointment> all = load(from, to);               // bookings: by appointment date
+        List<Payment> paid = collected(from, to);              // revenue: money collected, by the day/hour it was recorded
         List<Appointment> live = all.stream().filter(AnalyticsServiceImpl::counts).toList();
 
-        BigDecimal revenue = BigDecimal.ZERO;
-        for (Appointment a : all) revenue = revenue.add(sum(pay.get(a.getId())));
-        long paidCount = all.stream().filter(a -> pay.containsKey(a.getId())).count();
-        BigDecimal avg = paidCount == 0 ? BigDecimal.ZERO : revenue.divide(BigDecimal.valueOf(paidCount), 2, RoundingMode.HALF_UP);
+        BigDecimal revenue = sum(paid);
+        BigDecimal avg = paid.isEmpty() ? BigDecimal.ZERO : revenue.divide(BigDecimal.valueOf(paid.size()), 2, RoundingMode.HALF_UP);
 
-        // customers: new = their very first appointment is inside this period
         Set<UUID> customerIds = live.stream().map(a -> a.getCustomer().getId()).collect(Collectors.toSet());
         Map<UUID, Instant> firstEver = new HashMap<>();
         if (!customerIds.isEmpty()) {
@@ -92,17 +96,14 @@ public class AnalyticsServiceImpl implements AnalyticsService {
         long newC = customerIds.stream().filter(id -> firstEver.getOrDefault(id, periodStart).compareTo(periodStart) >= 0).count();
 
         Kpis kpis = new Kpis(live.size(), count(all, AppointmentStatus.COMPLETED), count(all, AppointmentStatus.CANCELLED),
-                count(all, AppointmentStatus.NO_SHOW), revenue, avg, customerIds.size(), newC, customerIds.size() - newC);
+                count(all, AppointmentStatus.NO_SHOW), revenue, avg, paid.size(), customerIds.size(), newC, customerIds.size() - newC);
 
         // by day
         Map<LocalDate, long[]> dayBookings = new TreeMap<>();
         Map<LocalDate, BigDecimal> dayRevenue = new HashMap<>();
         for (LocalDate d = from; !d.isAfter(to); d = d.plusDays(1)) dayBookings.put(d, new long[1]);
-        for (Appointment a : all) {
-            LocalDate d = a.getStartAt().atZone(zone()).toLocalDate();
-            if (counts(a)) dayBookings.get(d)[0]++;
-            dayRevenue.merge(d, sum(pay.get(a.getId())), BigDecimal::add);
-        }
+        for (Appointment a : live) dayBookings.get(a.getStartAt().atZone(zone()).toLocalDate())[0]++;
+        for (Payment p : paid) dayRevenue.merge(dateOf(p), p.getAmount(), BigDecimal::add);
         List<DayPoint> byDay = dayBookings.entrySet().stream()
                 .map(e -> new DayPoint(e.getKey(), e.getValue()[0], dayRevenue.getOrDefault(e.getKey(), BigDecimal.ZERO))).toList();
 
@@ -110,11 +111,8 @@ public class AnalyticsServiceImpl implements AnalyticsService {
         long[] hourCount = new long[24];
         BigDecimal[] hourRev = new BigDecimal[24];
         Arrays.fill(hourRev, BigDecimal.ZERO);
-        for (Appointment a : all) {
-            int h = a.getStartAt().atZone(zone()).getHour();
-            if (counts(a)) hourCount[h]++;
-            hourRev[h] = hourRev[h].add(sum(pay.get(a.getId())));
-        }
+        for (Appointment a : live) hourCount[a.getStartAt().atZone(zone()).getHour()]++;
+        for (Payment p : paid) { int h = p.getRecordedAt().atZone(zone()).getHour(); hourRev[h] = hourRev[h].add(p.getAmount()); }
         List<HourPoint> byHour = new ArrayList<>();
         for (int h = 0; h < 24; h++) byHour.add(new HourPoint(h, hourCount[h], hourRev[h]));
         Integer peakHour = byHour.stream().filter(h -> h.bookings() > 0 || h.revenue().signum() > 0)
@@ -124,31 +122,34 @@ public class AnalyticsServiceImpl implements AnalyticsService {
         long[] wdCount = new long[8];
         BigDecimal[] wdRev = new BigDecimal[8];
         Arrays.fill(wdRev, BigDecimal.ZERO);
-        for (Appointment a : all) {
-            int w = a.getStartAt().atZone(zone()).getDayOfWeek().getValue();
-            if (counts(a)) wdCount[w]++;
-            wdRev[w] = wdRev[w].add(sum(pay.get(a.getId())));
-        }
+        for (Appointment a : live) wdCount[a.getStartAt().atZone(zone()).getDayOfWeek().getValue()]++;
+        for (Payment p : paid) { int w = p.getRecordedAt().atZone(zone()).getDayOfWeek().getValue(); wdRev[w] = wdRev[w].add(p.getAmount()); }
         List<WeekdayPoint> byWeekday = new ArrayList<>();
         for (int w = 1; w <= 7; w++) byWeekday.add(new WeekdayPoint(w, DayOfWeek.of(w).getDisplayName(TextStyle.FULL, Locale.ENGLISH), wdCount[w], wdRev[w]));
         String peakWeekday = byWeekday.stream().filter(w -> w.bookings() > 0 || w.revenue().signum() > 0)
                 .max(Comparator.comparing((WeekdayPoint w) -> w.revenue()).thenComparingLong(WeekdayPoint::bookings)).map(WeekdayPoint::name).orElse(null);
 
-        return new Overview(from, to, kpis, byDay, byHour, byWeekday, serviceStats(all, pay), staffStats(all, pay), methodStats(all, pay),
-                topCustomers(all, pay), peakHour, peakWeekday);
+        List<PaymentRow> recent = new ArrayList<>(paid.stream().map(this::row).toList());
+        Collections.reverse(recent);   // newest first
+        return new Overview(from, to, kpis, byDay, byHour, byWeekday, serviceStats(all, paid), staffStats(all, paid), methodStats(paid),
+                topCustomers(all, paid), peakHour, peakWeekday, recent.size() > 200 ? recent.subList(0, 200) : recent);
     }
 
     private static long count(List<Appointment> l, AppointmentStatus s) { return l.stream().filter(a -> a.getStatus() == s).count(); }
 
-    private List<ServiceStat> serviceStats(List<Appointment> all, Map<UUID, List<Payment>> pay) {
+    private List<ServiceStat> serviceStats(List<Appointment> all, List<Payment> paid) {
         Map<String, ServiceAcc> m = new LinkedHashMap<>();
         for (Appointment a : all) {
             ServiceAcc acc = m.computeIfAbsent(a.getService().getName(), k -> new ServiceAcc(a.getService().getCategory().getName()));
             if (counts(a)) acc.bookings++;
-            acc.revenue = acc.revenue.add(sum(pay.get(a.getId())));
+        }
+        for (Payment p : paid) {
+            Appointment a = p.getAppointment();
+            ServiceAcc acc = m.computeIfAbsent(a.getService().getName(), k -> new ServiceAcc(a.getService().getCategory().getName()));
+            acc.revenue = acc.revenue.add(p.getAmount());
         }
         return m.entrySet().stream().map(e -> new ServiceStat(e.getKey(), e.getValue().category, e.getValue().bookings, e.getValue().revenue))
-                .sorted(Comparator.comparingLong(ServiceStat::bookings).reversed().thenComparing(ServiceStat::name)).toList();
+                .sorted(Comparator.comparing(ServiceStat::revenue).reversed().thenComparing(Comparator.comparingLong(ServiceStat::bookings).reversed()).thenComparing(ServiceStat::name)).toList();
     }
 
     private static final class ServiceAcc {
@@ -156,47 +157,52 @@ public class AnalyticsServiceImpl implements AnalyticsService {
         ServiceAcc(String category) { this.category = category; }
     }
 
-    private List<StaffStat> staffStats(List<Appointment> all, Map<UUID, List<Payment>> pay) {
+    private List<StaffStat> staffStats(List<Appointment> all, List<Payment> paid) {
         Map<String, long[]> counts = new LinkedHashMap<>();
         Map<String, BigDecimal> rev = new HashMap<>();
-        staffRepo.findAll().stream().filter(com.kahvi.salon.entity.Staff::isActive).forEach(st -> counts.put(st.getFullName(), new long[3]));   // every active specialist is listed, even with no bookings yet
+        staffRepo.findAll().stream().filter(com.kahvi.salon.entity.Staff::isActive).forEach(st -> counts.put(st.getFullName(), new long[3]));   // every active specialist is listed
         for (Appointment a : all) {
             long[] c = counts.computeIfAbsent(a.getStaff().getFullName(), k -> new long[3]);
             if (counts(a)) c[0]++;
             if (a.getStatus() == AppointmentStatus.COMPLETED) c[1]++;
             if (a.getStatus() == AppointmentStatus.CANCELLED) c[2]++;
-            rev.merge(a.getStaff().getFullName(), sum(pay.get(a.getId())), BigDecimal::add);
+        }
+        for (Payment p : paid) {
+            String name = p.getAppointment().getStaff().getFullName();
+            counts.computeIfAbsent(name, k -> new long[3]);
+            rev.merge(name, p.getAmount(), BigDecimal::add);
         }
         return counts.entrySet().stream().map(e -> new StaffStat(e.getKey(), e.getValue()[0], e.getValue()[1], e.getValue()[2], rev.getOrDefault(e.getKey(), BigDecimal.ZERO)))
-                .sorted(Comparator.comparingLong(StaffStat::bookings).reversed().thenComparing(StaffStat::name)).toList();
+                .sorted(Comparator.comparing(StaffStat::revenue).reversed().thenComparing(Comparator.comparingLong(StaffStat::bookings).reversed()).thenComparing(StaffStat::name)).toList();
     }
 
-    private List<MethodStat> methodStats(List<Appointment> all, Map<UUID, List<Payment>> pay) {
+    private List<MethodStat> methodStats(List<Payment> paid) {
         Map<String, long[]> n = new TreeMap<>();
         Map<String, BigDecimal> amt = new HashMap<>();
-        for (Appointment a : all) {
-            for (Payment p : pay.getOrDefault(a.getId(), List.of())) {
-                n.computeIfAbsent(p.getMethod(), k -> new long[1])[0]++;
-                amt.merge(p.getMethod(), p.getAmount(), BigDecimal::add);
-            }
+        for (Payment p : paid) {
+            n.computeIfAbsent(p.getMethod(), k -> new long[1])[0]++;
+            amt.merge(p.getMethod(), p.getAmount(), BigDecimal::add);
         }
         return n.entrySet().stream().map(e -> new MethodStat(e.getKey(), e.getValue()[0], amt.get(e.getKey()))).toList();
     }
 
-    private List<CustomerStat> topCustomers(List<Appointment> all, Map<UUID, List<Payment>> pay) {
-        Map<UUID, Appointment> sample = new HashMap<>();
+    private List<CustomerStat> topCustomers(List<Appointment> all, List<Payment> paid) {
+        Map<UUID, Customer> who = new HashMap<>();
         Map<UUID, long[]> n = new HashMap<>();
         Map<UUID, BigDecimal> spent = new HashMap<>();
         for (Appointment a : all) {
-            UUID id = a.getCustomer().getId();
-            sample.putIfAbsent(id, a);
-            if (counts(a)) n.computeIfAbsent(id, k -> new long[1])[0]++;
-            spent.merge(id, sum(pay.get(a.getId())), BigDecimal::add);
+            who.putIfAbsent(a.getCustomer().getId(), a.getCustomer());
+            if (counts(a)) n.computeIfAbsent(a.getCustomer().getId(), k -> new long[1])[0]++;
         }
-        return sample.entrySet().stream()
-                .map(e -> new CustomerStat(e.getValue().getCustomer().getFullName(), e.getValue().getCustomer().getPhone(), e.getValue().getCustomer().getEmail(),
+        for (Payment p : paid) {
+            Customer c = p.getAppointment().getCustomer();
+            who.putIfAbsent(c.getId(), c);
+            spent.merge(c.getId(), p.getAmount(), BigDecimal::add);
+        }
+        return who.entrySet().stream()
+                .map(e -> new CustomerStat(e.getValue().getFullName(), e.getValue().getPhone(), e.getValue().getEmail(),
                         n.getOrDefault(e.getKey(), new long[1])[0], spent.getOrDefault(e.getKey(), BigDecimal.ZERO)))
-                .filter(c -> c.bookings() > 0)
+                .filter(c -> c.bookings() > 0 || c.spent().signum() > 0)
                 .sorted(Comparator.comparing(CustomerStat::spent).reversed().thenComparing(Comparator.comparingLong(CustomerStat::bookings).reversed()))
                 .limit(10).toList();
     }
@@ -227,18 +233,24 @@ public class AnalyticsServiceImpl implements AnalyticsService {
     public DailyReport daily(LocalDate date) {
         if (date == null) date = LocalDate.now(clock.withZone(zone()));
         List<Appointment> all = load(date, date);
-        Map<UUID, List<Payment>> pay = paymentsByAppointment(all);
-        BigDecimal revenue = BigDecimal.ZERO;
+        List<Payment> paid = collected(date, date);   // "collected" = money recorded on this day, whichever day the appointment is on
+        Map<UUID, BigDecimal> perAppointment = new HashMap<>();
+        Map<UUID, Set<String>> methods = new HashMap<>();
+        if (!all.isEmpty()) {
+            for (Payment p : this.payments.activeForAppointments(all.stream().map(Appointment::getId).toList())) {
+                perAppointment.merge(p.getAppointment().getId(), p.getAmount(), BigDecimal::add);
+                methods.computeIfAbsent(p.getAppointment().getId(), k -> new TreeSet<>()).add(p.getMethod());
+            }
+        }
         List<DailyRow> rows = new ArrayList<>();
         for (Appointment a : all) {
-            BigDecimal paid = sum(pay.get(a.getId()));
-            revenue = revenue.add(paid);
-            String via = pay.getOrDefault(a.getId(), List.of()).stream().map(Payment::getMethod).distinct().collect(Collectors.joining(", "));
+            String via = String.join(", ", methods.getOrDefault(a.getId(), Set.of()));
             rows.add(new DailyRow(a.getStartAt().atZone(zone()).toLocalTime().toString(), a.getReferenceNumber(), a.getCustomer().getFullName(),
-                    a.getCustomer().getPhone(), a.getService().getName(), a.getStaff().getFullName(), a.getStatus().name(), a.getPriceSnapshot(), paid,
-                    via.isEmpty() ? null : via, a.getPaymentStatus().name()));
+                    a.getCustomer().getPhone(), a.getService().getName(), a.getStaff().getFullName(), a.getStatus().name(), a.getPriceSnapshot(),
+                    perAppointment.getOrDefault(a.getId(), BigDecimal.ZERO), via.isEmpty() ? null : via, a.getPaymentStatus().name()));
         }
+        List<PaymentRow> pays = paid.stream().map(this::row).toList();
         return new DailyReport(date, all.stream().filter(AnalyticsServiceImpl::counts).count(), count(all, AppointmentStatus.COMPLETED),
-                count(all, AppointmentStatus.CANCELLED), count(all, AppointmentStatus.NO_SHOW), revenue, methodStats(all, pay), serviceStats(all, pay), rows);
+                count(all, AppointmentStatus.CANCELLED), count(all, AppointmentStatus.NO_SHOW), sum(paid), methodStats(paid), serviceStats(all, paid), rows, pays);
     }
 }

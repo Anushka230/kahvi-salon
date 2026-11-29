@@ -55,7 +55,7 @@ try {
   check('choosing a category pill filters the grid (Nails = 3 services)', (await page.locator('.service-card').count()) === 3);
   check('every card has a duration badge and a Book button', (await page.locator('.service-card__badge').count()) === 3 && (await page.locator('.service-card a:has-text("Book Appointment")').count()) === 3);
   await page.click('.tab:has-text("All")');
-  check('unpriced services say "Contact salon for pricing"', (await page.locator('.price--none').first().textContent()).includes('Contact salon for pricing'));
+  check('services show dollar prices', /\$\d/.test(await page.locator('.service-card .price').first().textContent()));
   await shot(page, '02-services');
 
   await page.goto(BASE + '/contact');

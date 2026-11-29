@@ -69,7 +69,7 @@ class DemoAndStaffPortalIntegrationTest extends AbstractIntegrationTest {
     @Test
     void demoCredentialsArePublishedOnlyWhenEnabledAndEachRoleCanLogIn() throws Exception {
         JsonNode accounts = body(mvc.perform(get("/api/settings/public")).andReturn()).get("demoAccounts");
-        assertThat(accounts).hasSize(3);
+        assertThat(accounts).hasSize(2);   // admin + staff only; no customer card
         for (JsonNode a : accounts) {
             String token = login(a.get("email").asText(), a.get("password").asText());
             JsonNode me = body(mvc.perform(get("/api/auth/me").header("Authorization", token)).andReturn());
@@ -95,7 +95,7 @@ class DemoAndStaffPortalIntegrationTest extends AbstractIntegrationTest {
 
         mvc.perform(get("/api/admin/dashboard/summary").header("Authorization", staff)).andExpect(status().isForbidden());
         mvc.perform(get("/api/staff-portal/me")).andExpect(status().isUnauthorized());
-        String customer = login("customer@kahvi.demo", "Customer@Demo2026");
+        String customer = login("customer@kahvi.demo", "Customer@Demo2026");   // still seeded for tests, but not published
         mvc.perform(get("/api/staff-portal/me").header("Authorization", customer)).andExpect(status().isForbidden());
         String admin = login("admin@kahvi.demo", "Admin@Demo2026");
         mvc.perform(get("/api/admin/dashboard/summary").header("Authorization", admin)).andExpect(status().isOk());

@@ -79,7 +79,7 @@ public class AdminAppointmentServiceImpl implements AdminAppointmentService {
                 List<Predicate> any = new ArrayList<>();
                 any.add(cb.like(cb.lower(customer.get("fullName")), term));
                 any.add(cb.like(cb.lower(root.get("referenceNumber")), term));
-                if (!digits.isEmpty()) any.add(cb.like(customer.get("phone"), "%" + digits + "%"));
+                if (!digits.isEmpty() && q.trim().matches("[0-9 ()+.-]+")) any.add(cb.like(customer.get("phone"), "%" + digits + "%"));   // only when the text looks like a phone number (a reference such as KH-AB2C must not match phones containing "2")
                 p.add(cb.or(any.toArray(new Predicate[0])));
             }
             if (from != null) p.add(cb.greaterThanOrEqualTo(root.get("startAt"), from.atStartOfDay(props.timezone()).toInstant()));

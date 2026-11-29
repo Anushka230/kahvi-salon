@@ -101,3 +101,13 @@ table.data tbody tr:hover { background: #fdfaf5; }
 .dash-nav input[type=date] { width: auto; }
 .bars__row { grid-template-columns: 70px 1fr 80px; }
 .bars__label { white-space: nowrap; }
+
+.mini-stats .is-money { background: var(--brown); color: #fff; }
+.mini-stats .is-money span { color: var(--champagne); }
+.egraph { display: flex; gap: 8px; height: 200px; }
+.egraph__axis { width: 48px; display: flex; flex-direction: column; justify-content: space-between; text-align: right; font-size: .75rem; color: var(--brown-soft); }
+.egraph__plot { flex: 1; display: flex; align-items: flex-end; gap: 3px; border-left: 1px solid var(--line); border-bottom: 1px solid var(--line);
+  background: repeating-linear-gradient(to top, transparent 0, transparent calc(50% - 1px), var(--line) calc(50% - 1px), var(--line) 50%); }
+.egraph__col { flex: 1; height: 100%; display: flex; align-items: flex-end; }
+.egraph__bar { display: block; width: 100%; background: linear-gradient(to top, var(--champagne-dark), var(--champagne)); border-radius: 3px 3px 0 0; }
+.egraph__col:hover .egraph__bar { filter: brightness(1.15); }

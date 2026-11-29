@@ -20,7 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
 /**
- * DEMO ONLY. When DEMO_ACCOUNTS=true, creates three public demo logins (admin, staff, customer) whose credentials are
+ * DEMO ONLY. When DEMO_ACCOUNTS=true, creates three public demo logins (admin, staff and a hidden customer test login) whose credentials are
  * deliberately shown on the sign-in page, like a demo site. Anyone can use them, so keep this OFF for a real salon.
  */
 @Component
@@ -37,8 +37,7 @@ public class DemoAccountsSeeder implements ApplicationRunner {
     public static List<DemoAccountDto> published() {
         return List.of(
                 new DemoAccountDto("ADMIN", "Admin", ADMIN_EMAIL, ADMIN_PASSWORD),
-                new DemoAccountDto("STAFF", "Staff", STAFF_EMAIL, STAFF_PASSWORD),
-                new DemoAccountDto("CUSTOMER", "Customer", CUSTOMER_EMAIL, CUSTOMER_PASSWORD));
+                new DemoAccountDto("STAFF", "Staff", STAFF_EMAIL, STAFF_PASSWORD));   // customers just sign up; no customer card is shown
     }
 
     private final UserRepository users;

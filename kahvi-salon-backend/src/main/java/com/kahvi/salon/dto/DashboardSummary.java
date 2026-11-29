@@ -11,4 +11,5 @@ import java.util.UUID;
 
 public record DashboardSummary(long totalAppointments, long todaysAppointments, long upcomingAppointments,
                                long pendingAppointments, long cancelledAppointments, long completedAppointments,
-                               long noShowAppointments, BigDecimal revenue) { }
+                               long noShowAppointments, BigDecimal revenue,
+                               long bookedToday, BigDecimal collectedToday) { }

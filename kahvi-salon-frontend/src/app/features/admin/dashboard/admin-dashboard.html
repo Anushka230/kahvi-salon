@@ -8,12 +8,15 @@
 <!-- ============================== today / overall -->
 @if (summary(); as s) {
   <div class="stat-grid">
-    <div class="stat"><div class="stat__label">Today</div><div class="stat__value">{{ s.todaysAppointments }}</div></div>
+    <div class="stat"><div class="stat__label">Appointments today</div><div class="stat__value">{{ s.todaysAppointments }}</div></div>
+    <div class="stat"><div class="stat__label">Booked today</div><div class="stat__value">{{ s.bookedToday }}</div></div>
+    <div class="stat stat--accent"><div class="stat__label">Collected today</div><div class="stat__value">{{ money(s.collectedToday) }}</div></div>
     <div class="stat"><div class="stat__label">Upcoming</div><div class="stat__value">{{ s.upcomingAppointments }}</div></div>
     <div class="stat"><div class="stat__label">Pending</div><div class="stat__value">{{ s.pendingAppointments }}</div></div>
     <div class="stat"><div class="stat__label">All-time bookings</div><div class="stat__value">{{ s.totalAppointments }}</div></div>
     <div class="stat stat--accent"><div class="stat__label">All-time revenue</div><div class="stat__value">{{ money(s.revenue) }}</div></div>
   </div>
+  <p class="muted mt-1" style="font-size:.85rem">"Collected" and revenue are payments recorded in the system, counted on the day they were recorded. <a routerLink="/admin/appointments">Record a payment</a> by completing an appointment.</p>
 }
 
 <!-- ============================== monthly calendar + daily report -->
@@ -57,12 +60,20 @@
         <div><span>Completed</span><strong>{{ d.completed }}</strong></div>
         <div><span>Cancelled</span><strong>{{ d.cancelled }}</strong></div>
         <div><span>No-shows</span><strong>{{ d.noShow }}</strong></div>
-        <div><span>Collected</span><strong>{{ money(d.revenue) }}</strong></div>
+        <div class="is-money"><span>Collected</span><strong>{{ money(d.revenue) }}</strong></div>
       </div>
       @if (d.paymentMethods.length) {
         <p class="muted">Paid via: @for (m of d.paymentMethods; track m.method) { <span class="chip">{{ m.method }} {{ money(m.amount) }}</span> }</p>
       }
+      @if (d.payments.length) {
+        <h4>Payments recorded on this day</h4>
+        <div class="table-wrap"><table class="data">
+          <thead><tr><th>Time</th><th>Customer</th><th>Service</th><th>Method</th><th>Amount</th></tr></thead>
+          <tbody>@for (p of d.payments; track p.reference + p.recordedAt) { <tr><td>{{ clockOf(p.recordedAt) }}</td><td>{{ p.customerName }}<br><small class="muted">{{ p.reference }}</small></td><td>{{ p.service }}</td><td>{{ p.method }}</td><td>{{ money(p.amount) }}</td></tr> }</tbody>
+        </table></div>
+      }
       @if (d.rows.length) {
+        <h4>Appointments on this day</h4>
         <div class="table-wrap">
           <table class="data">
             <thead><tr><th>Time</th><th>Customer / call</th><th>Service</th><th>Specialist</th><th>Status</th><th>Paid</th></tr></thead>
@@ -99,11 +110,12 @@
   </div>
   @if (loading()) { <div class="spinner" role="status" aria-label="Loading"></div> }
   @if (overview(); as o) {
-    <p class="muted">{{ o.from }} to {{ o.to }}. Revenue counts only payments recorded on appointments in this period (refunds excluded).</p>
+    <p class="muted">{{ o.from }} to {{ o.to }}. Revenue is money collected in this period (payments recorded, refunds excluded). Average sale = revenue / payments received.</p>
     <div class="stat-grid stat-grid--sm">
       <div class="stat stat--accent"><div class="stat__label">Revenue</div><div class="stat__value">{{ money(o.kpis.revenue) }}</div></div>
       <div class="stat"><div class="stat__label">Bookings</div><div class="stat__value">{{ o.kpis.bookings }}</div></div>
-      <div class="stat"><div class="stat__label">Average sale</div><div class="stat__value">{{ money(o.kpis.averageSale) }}</div></div>
+      <div class="stat"><div class="stat__label">Payments received</div><div class="stat__value">{{ o.kpis.payments }}</div></div>
+      <div class="stat stat--accent"><div class="stat__label">Average sale</div><div class="stat__value">{{ money(o.kpis.averageSale) }}</div></div>
       <div class="stat"><div class="stat__label">Completed</div><div class="stat__value">{{ o.kpis.completed }}</div></div>
       <div class="stat"><div class="stat__label">Cancelled</div><div class="stat__value">{{ o.kpis.cancelled }}</div></div>
       <div class="stat"><div class="stat__label">No-shows</div><div class="stat__value">{{ o.kpis.noShow }}</div></div>
@@ -152,13 +164,33 @@
       </div>
     </div>
 
-    <h4 class="mt-2">Day by day</h4>
-    <div class="spark" role="img" aria-label="Daily trend">
-      @for (d of o.byDay; track d.date) {
-        <span class="spark__col" [title]="d.date + ': ' + shown(value(d))"><span class="spark__bar" [style.height.%]="pct(value(d), dayValues())"></span></span>
-      }
+    <h4 class="mt-2">Earnings graph (day by day)</h4>
+    @if (hasDaySales()) {
+      <div class="egraph">
+        <div class="egraph__axis"><span>{{ tickLabel(axisMax()) }}</span><span>{{ tickLabel(axisMax() / 2) }}</span><span>0</span></div>
+        <div class="egraph__plot" role="img" aria-label="Earnings per day">
+          @for (d of o.byDay; track d.date) {
+            <span class="egraph__col" [title]="d.date + ': ' + shown(value(d))"><span class="egraph__bar" [style.height.%]="barPct(value(d))"></span></span>
+          }
+        </div>
+      </div>
+      <p class="muted" style="font-size:.8rem;display:flex;justify-content:space-between;margin-left:56px"><span>{{ shortDate(o.from) }}</span><span>{{ shortDate(o.to) }}</span></p>
+    } @else { <p class="muted">Nothing to plot yet. The graph fills in as payments are recorded.</p> }
+
+    <div class="dash-row mt-2">
+      <h4 style="margin:0">Payment record</h4>
+      <div class="dash-nav"><span class="muted">{{ o.payments.length }} payments, {{ money(paymentsTotal()) }}</span><a class="btn btn--dark btn--sm" routerLink="/admin/appointments">Record a payment</a></div>
     </div>
-    <p class="muted" style="font-size:.8rem;display:flex;justify-content:space-between"><span>{{ shortDate(o.from) }}</span><span>{{ shortDate(o.to) }}</span></p>
+    @if (o.payments.length) {
+      <div class="table-wrap"><table class="data">
+        <thead><tr><th>Recorded</th><th>Customer / call</th><th>Service</th><th>Specialist</th><th>Method</th><th>Amount</th></tr></thead>
+        <tbody>
+          @for (p of o.payments; track p.reference + p.recordedAt) {
+            <tr><td>{{ payTime(p.recordedAt) }}</td><td>{{ p.customerName }}<br><a [href]="telHref(p.phone)">&#9990; {{ p.phone }}</a></td><td>{{ p.service }}<br><small class="muted">{{ p.reference }}</small></td><td>{{ p.staff }}</td><td>{{ p.method }}</td><td>{{ money(p.amount) }}</td></tr>
+          }
+        </tbody>
+      </table></div>
+    } @else { <p class="muted">No payments recorded in this period.</p> }
   }
 </section>
 

@@ -247,3 +247,9 @@ A floating chat widget on the customer site calls `POST /api/chat` (rate-limited
 - **One sign-in page** (`/login` on the customer site, JWT): customers go to their dashboard; **admin and staff** sign in on the same page and are continued on the merchant portal (the session is handed over in the URL fragment, which is stripped immediately). Staff land on `/staff` (their own appointments, call links, today/month earnings); admins on `/admin/dashboard`.
 - **Staff accounts:** an admin creates a user with role `STAFF`; the `users.staff_id` column links it to a specialist (`V10`).
 - **Demo credentials (DEMO ONLY):** with `DEMO_ACCOUNTS=true` the backend creates `admin@kahvi.demo`, `staff@kahvi.demo`, `customer@kahvi.demo` and publishes their passwords on the sign-in page. **Anyone can use the demo admin account, which has full access to the merchant data.** Set `DEMO_ACCOUNTS=false` (the default) and redeploy before real customers use the site, then optionally delete those three users.
+
+## Prices (USD) and dashboard money
+
+- **Service prices** (`V11`): all 21 services have starting USD prices converted from the reference menu (rupees at about 85 INR per USD, whole dollars, $5 floor for threading). They are **placeholders**; set real prices in Merchant portal -> Services. With a price set, customers can pay online once Razorpay/Stripe is connected.
+- **Dashboard money** is cash collected: payments are counted on the day and hour they were *recorded* (not the appointment date), so "Collected today", the daily report, sales by hour/weekday, the earnings graph, and the payment record all agree with all-time revenue.
+- Admin search by reference no longer matches unrelated phone numbers (phone matching only applies to phone-like search text).

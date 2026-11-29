@@ -43,6 +43,8 @@ public class DashboardServiceImpl implements DashboardService {
                 appointments.countByStatus(AppointmentStatus.CANCELLED),
                 appointments.countByStatus(AppointmentStatus.COMPLETED),
                 appointments.countByStatus(AppointmentStatus.NO_SHOW),
-                payments.totalRevenue());   // only actually recorded payments; never estimated from prices
+                payments.totalRevenue(),   // only actually recorded payments; never estimated from prices
+                appointments.countByCreatedAtGreaterThanEqualAndCreatedAtLessThan(dayStart, dayEnd),   // bookings made today
+                payments.sumBetween(dayStart, dayEnd));   // money collected today
     }
 }

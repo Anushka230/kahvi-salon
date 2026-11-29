@@ -54,6 +54,7 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID>,
     @Query("select a.customer.id, min(a.startAt) from Appointment a where a.customer.id in :ids group by a.customer.id")
     List<Object[]> firstAppointmentForCustomers(@Param("ids") Collection<UUID> ids);
 
+    long countByCreatedAtGreaterThanEqualAndCreatedAtLessThan(Instant from, Instant to);
     long countByStatus(AppointmentStatus status);
     long countByStartAtGreaterThanEqualAndStartAtLessThan(Instant from, Instant to);
     long countByStatusInAndStartAtGreaterThanEqual(Collection<AppointmentStatus> statuses, Instant from);

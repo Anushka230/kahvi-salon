@@ -115,30 +115,54 @@ class AccountsAndAnalyticsIntegrationTest extends AbstractIntegrationTest {
         assertThat(day.get("total").asInt()).isEqualTo(1);
         assertThat(day.get("pending").asInt()).isEqualTo(1);
 
-        JsonNode daily = body(mvc.perform(get("/api/admin/dashboard/daily").param("date", monday.toString()).header("Authorization", admin))
+        // the appointment is on Monday, but the money was collected TODAY: reports count it on the day it was recorded
+        JsonNode mondayReport = body(mvc.perform(get("/api/admin/dashboard/daily").param("date", monday.toString()).header("Authorization", admin))
                 .andExpect(status().isOk()).andReturn());
-        assertThat(daily.get("total").asInt()).isEqualTo(1);
-        assertThat(daily.get("revenue").decimalValue()).isEqualByComparingTo("42.00");
-        assertThat(daily.get("rows").get(0).get("phone").asText()).contains("6305550303");
-        assertThat(daily.get("rows").get(0).get("time").asText()).startsWith("10:");
+        assertThat(mondayReport.get("total").asInt()).isEqualTo(1);
+        assertThat(mondayReport.get("revenue").decimalValue()).isEqualByComparingTo("0");
+        assertThat(mondayReport.get("rows").get(0).get("phone").asText()).contains("6305550303");
+        assertThat(mondayReport.get("rows").get(0).get("paid").decimalValue()).isEqualByComparingTo("42.00");
+        assertThat(mondayReport.get("rows").get(0).get("time").asText()).startsWith("10:");
 
-        JsonNode o = body(mvc.perform(get("/api/admin/dashboard/analytics").param("from", monday.toString()).param("to", monday.toString())
+        LocalDate today = LocalDate.now(CHI);
+        JsonNode todayReport = body(mvc.perform(get("/api/admin/dashboard/daily").param("date", today.toString()).header("Authorization", admin))
+                .andExpect(status().isOk()).andReturn());
+        assertThat(todayReport.get("revenue").decimalValue()).isEqualByComparingTo("42.00");
+        assertThat(todayReport.get("payments")).hasSize(1);
+        assertThat(todayReport.get("payments").get(0).get("reference").asText()).isEqualTo(a.get("referenceNumber").asText());
+        assertThat(todayReport.get("paymentMethods").get(0).get("method").asText()).isEqualTo("CASH");
+
+        JsonNode summary = body(mvc.perform(get("/api/admin/dashboard/summary").header("Authorization", admin)).andReturn());
+        assertThat(summary.get("collectedToday").decimalValue()).isEqualByComparingTo("42.00");
+        assertThat(summary.get("revenue").decimalValue()).isEqualByComparingTo("42.00");
+        assertThat(summary.get("bookedToday").asInt()).isEqualTo(1);   // the booking was made today
+
+        int hourNow = ZonedDateTime.now(CHI).getHour();
+        JsonNode o = body(mvc.perform(get("/api/admin/dashboard/analytics").param("from", today.toString()).param("to", monday.toString())
                 .header("Authorization", admin)).andExpect(status().isOk()).andReturn());
         assertThat(o.get("kpis").get("bookings").asInt()).isEqualTo(1);
         assertThat(o.get("kpis").get("revenue").decimalValue()).isEqualByComparingTo("42.00");
+        assertThat(o.get("kpis").get("averageSale").decimalValue()).isEqualByComparingTo("42.00");
+        assertThat(o.get("kpis").get("payments").asInt()).isEqualTo(1);
         assertThat(o.get("kpis").get("newCustomers").asInt()).isEqualTo(1);
-        assertThat(o.get("peakHour").asInt()).isEqualTo(10);
-        assertThat(o.get("byHour").get(10).get("revenue").decimalValue()).isEqualByComparingTo("42.00");
-        assertThat(o.get("byHour").get(15).get("bookings").asInt()).isZero();
-        assertThat(o.get("peakWeekday").asText()).isEqualTo("Monday");
+        assertThat(o.get("byHour").get(hourNow).get("revenue").decimalValue()).isEqualByComparingTo("42.00");   // sales per hour = when it was collected
+        assertThat(o.get("byHour").get(10).get("bookings").asInt()).isEqualTo(1);                                // bookings per hour = appointment time
+        assertThat(o.get("peakWeekday").asText()).isEqualTo(today.getDayOfWeek().getDisplayName(java.time.format.TextStyle.FULL, Locale.ENGLISH));
+        boolean dayHasRevenue = false;
+        for (JsonNode d : o.get("byDay")) if (d.get("date").asText().equals(today.toString()) && d.get("revenue").decimalValue().signum() > 0) dayHasRevenue = true;
+        assertThat(dayHasRevenue).isTrue();
         assertThat(o.get("services").get(0).get("name").asText()).isEqualTo("Hair Cut");
+        assertThat(o.get("services").get(0).get("revenue").decimalValue()).isEqualByComparingTo("42.00");
         assertThat(o.get("staff").get(0).get("name").asText()).isEqualTo("Report Specialist");
+        assertThat(o.get("staff").get(0).get("revenue").decimalValue()).isEqualByComparingTo("42.00");
         assertThat(o.get("paymentMethods").get(0).get("method").asText()).isEqualTo("CASH");
         assertThat(o.get("topCustomers").get(0).get("phone").asText()).contains("6305550303");
+        assertThat(o.get("topCustomers").get(0).get("spent").decimalValue()).isEqualByComparingTo("42.00");
+        assertThat(o.get("payments")).hasSize(1);
 
         // refunded money no longer counts
         jdbc.update("UPDATE payments SET refunded_at = now() WHERE appointment_id = ?", apptId);
-        JsonNode after = body(mvc.perform(get("/api/admin/dashboard/analytics").param("from", monday.toString()).param("to", monday.toString())
+        JsonNode after = body(mvc.perform(get("/api/admin/dashboard/analytics").param("from", today.toString()).param("to", monday.toString())
                 .header("Authorization", admin)).andReturn());
         assertThat(after.get("kpis").get("revenue").decimalValue()).isEqualByComparingTo("0");
 

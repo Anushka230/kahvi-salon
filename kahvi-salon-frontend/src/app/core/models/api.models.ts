@@ -110,6 +110,8 @@ export interface DashboardSummary {
   completedAppointments: number;
   noShowAppointments: number;
   revenue: number;
+  bookedToday: number;
+  collectedToday: number;
 }
 
 export interface BusinessHoursDay { dayOfWeek: number; openTime: string | null; closeTime: string | null; closed: boolean; }
@@ -157,7 +159,7 @@ export interface NotificationFeed { unreadCount: number; items: AdminNotificatio
 export interface AdminNotifySettings { enabled: boolean; phone: string; }
 
 // ---- merchant dashboard analytics (all figures come from recorded payments and real bookings)
-export interface AnKpis { bookings: number; completed: number; cancelled: number; noShow: number; revenue: number; averageSale: number; uniqueCustomers: number; newCustomers: number; returningCustomers: number; }
+export interface AnKpis { bookings: number; completed: number; cancelled: number; noShow: number; revenue: number; averageSale: number; payments: number; uniqueCustomers: number; newCustomers: number; returningCustomers: number; }
 export interface AnDay { date: string; bookings: number; revenue: number; }
 export interface AnHour { hour: number; bookings: number; revenue: number; }
 export interface AnWeekday { dayOfWeek: number; name: string; bookings: number; revenue: number; }
@@ -165,14 +167,15 @@ export interface AnService { name: string; category: string; bookings: number; r
 export interface AnStaff { name: string; bookings: number; completed: number; cancelled: number; revenue: number; }
 export interface AnMethod { method: string; payments: number; amount: number; }
 export interface AnCustomer { name: string; phone: string; email: string; bookings: number; spent: number; }
+export interface AnPayment { recordedAt: string; reference: string; customerName: string; phone: string; service: string; staff: string; method: string; amount: number; }
 export interface AnOverview {
   from: string; to: string; kpis: AnKpis; byDay: AnDay[]; byHour: AnHour[]; byWeekday: AnWeekday[]; services: AnService[]; staff: AnStaff[];
-  paymentMethods: AnMethod[]; topCustomers: AnCustomer[]; peakHour: number | null; peakWeekday: string | null;
+  paymentMethods: AnMethod[]; topCustomers: AnCustomer[]; peakHour: number | null; peakWeekday: string | null; payments: AnPayment[];
 }
 export interface AnCalendarDay { date: string; total: number; pending: number; confirmed: number; completed: number; cancelled: number; noShow: number; }
 export interface AnCalendarMonth { month: string; days: AnCalendarDay[]; }
 export interface AnDailyRow { time: string; reference: string; customerName: string; phone: string; service: string; staff: string; status: string; price: number | null; paid: number; paymentMethod: string | null; paymentStatus: string; }
-export interface AnDailyReport { date: string; total: number; completed: number; cancelled: number; noShow: number; revenue: number; paymentMethods: AnMethod[]; services: AnService[]; rows: AnDailyRow[]; }
+export interface AnDailyReport { date: string; total: number; completed: number; cancelled: number; noShow: number; revenue: number; paymentMethods: AnMethod[]; services: AnService[]; rows: AnDailyRow[]; payments: AnPayment[]; }
 
 // ---- staff portal
 export interface StaffMe { fullName: string; specialization: string | null; photoUrl: string | null; linked: boolean; }
