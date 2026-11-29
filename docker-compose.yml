@@ -18,7 +18,7 @@ services:
       retries: 10
 
   backend:
-    build: ./server
+    build: ./kahvi-salon-backend
     depends_on:
       db:
         condition: service_healthy
@@ -46,7 +46,7 @@ services:
 
   frontend:
     build:
-      context: ./client
+      context: ./kahvi-salon-frontend
       args:
         API_URL: ${API_URL:-http://localhost:8080/api}
     depends_on:

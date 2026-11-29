@@ -2,7 +2,7 @@
 
 ## Service menu and images: beauty-parlour-appointment-system
 
-The service menu (names, short descriptions, durations) and the images in `client/public/images/services/`,
+The service menu (names, short descriptions, durations) and the images in `kahvi-salon-frontend/public/images/services/`,
 `public/images/hero.jpg` and the beauty samples in `public/images/gallery/` were taken from
 https://github.com/kavyanerella65/beauty-parlour-appointment-system and are used under its MIT License:
 
@@ -21,4 +21,4 @@ Prices from that project are NOT used (they are in a different currency); all pr
 
 ## Other images
 
-Pexels stock photos (hair samples in the gallery): see `client/public/images/gallery/CREDITS.md`.
+Pexels stock photos (hair samples in the gallery): see `kahvi-salon-frontend/public/images/gallery/CREDITS.md`.

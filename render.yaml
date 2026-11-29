@@ -8,8 +8,8 @@ services:
   - type: web
     name: kahvi-salon-backend
     runtime: docker
-    dockerfilePath: ./server/Dockerfile
-    dockerContext: ./server
+    dockerfilePath: ./kahvi-salon-backend/Dockerfile
+    dockerContext: ./kahvi-salon-backend
     plan: free
     healthCheckPath: /actuator/health
     envVars:
