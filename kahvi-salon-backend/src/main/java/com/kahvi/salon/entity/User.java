@@ -22,6 +22,7 @@ public class User {
     @Column(nullable = false) private String email;
     @Column(name = "password_hash", nullable = false) private String passwordHash;
     @Column(name = "full_name", nullable = false) private String fullName;
+    private String phone;
     @Enumerated(EnumType.STRING) @Column(nullable = false) private Role role;
     @Column(nullable = false) private boolean enabled = true;
     @CreationTimestamp @Column(name = "created_at", updatable = false) private Instant createdAt;

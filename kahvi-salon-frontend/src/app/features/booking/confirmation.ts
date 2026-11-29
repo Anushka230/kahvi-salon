@@ -4,6 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { AppointmentView } from '../../core/models/api.models';
 import { PublicApi } from '../../core/services/public-api.service';
+import { RazorpayLauncher } from '../../core/services/razorpay.service';
 import { Redirector } from '../../core/services/redirect.service';
 import { problemMessage } from '../../core/util/errors';
 import { readLastBooking, saveLastBooking } from '../../core/util/storage';
@@ -19,6 +20,7 @@ import { AppointmentDetails } from '../../shared/components/appointment-details'
 export class Confirmation {
   private readonly api = inject(PublicApi);
   private readonly redirect = inject(Redirector);
+  private readonly razorpay = inject(RazorpayLauncher);
 
   protected readonly appointment = signal<AppointmentView | null>(null);
   protected readonly checking = signal(false);
@@ -85,7 +87,17 @@ export class Confirmation {
     this.paying.set(true);
     this.error.set(null);
     this.api.checkout(a.referenceNumber, this.phone).subscribe({
-      next: (r) => this.redirect.to(r.url),
+      next: (r) => {
+        if (r.provider === 'RAZORPAY') {
+          this.razorpay.open(r, a.referenceNumber, { name: a.customerName, email: '', phone: this.phone as string }).then(
+            (paid) => {
+              this.paying.set(false);
+              if (paid) { this.appointment.set(paid); saveLastBooking({ appointment: paid, phone: this.phone as string }); }
+            },
+            (e: unknown) => { this.paying.set(false); this.error.set(problemMessage(e)); },
+          );
+        } else this.redirect.to(r.url as string);
+      },
       error: (e: unknown) => { this.paying.set(false); this.error.set(problemMessage(e)); },
     });
   }

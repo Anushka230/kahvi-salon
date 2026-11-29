@@ -4,6 +4,7 @@ import com.kahvi.salon.dto.AppointmentResponse;
 import com.kahvi.salon.dto.CheckoutResponse;
 import com.kahvi.salon.dto.MockPaymentRequest;
 import com.kahvi.salon.dto.PhoneRequest;
+import com.kahvi.salon.dto.RazorpayVerifyRequest;
 import com.kahvi.salon.service.PaymentService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -31,6 +32,19 @@ public class PaymentController {
     @Operation(summary = "Stripe webhook (signature verified)")
     public String stripeWebhook(@RequestBody String payload, @RequestHeader(value = "Stripe-Signature", required = false) String signature) {
         payments.handleStripeWebhook(payload, signature);
+        return "ok";
+    }
+
+    @PostMapping("/api/payments/razorpay/verify")
+    @Operation(summary = "Razorpay popup success: verify signature and record the payment")
+    public AppointmentResponse razorpayVerify(@Valid @RequestBody RazorpayVerifyRequest request) {
+        return payments.verifyRazorpayPayment(request.reference(), request.orderId(), request.paymentId(), request.signature());
+    }
+
+    @PostMapping("/api/payments/razorpay/webhook")
+    @Operation(summary = "Razorpay webhook (signature verified)")
+    public String razorpayWebhook(@RequestBody String payload, @RequestHeader(value = "X-Razorpay-Signature", required = false) String signature) {
+        payments.handleRazorpayWebhook(payload, signature);
         return "ok";
     }
 

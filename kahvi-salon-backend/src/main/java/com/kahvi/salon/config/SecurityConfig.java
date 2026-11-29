@@ -39,7 +39,8 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .requestMatchers("/actuator/health/**", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/uploads/**").permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/register-customer").permitAll()
+                .requestMatchers("/api/me/**").hasAnyRole("CUSTOMER", "ADMIN", "STAFF")
                 .requestMatchers(HttpMethod.GET, "/api/internal/cron/**").permitAll()   // protected by the shared secret in CronController
                 .requestMatchers("/api/admin/**", "/api/auth/register").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.GET, "/api/auth/me").authenticated()
@@ -47,7 +48,7 @@ public class SecurityConfig {
                         "/api/staff", "/api/gallery", "/api/reviews", "/api/settings/**", "/api/public/**",
                         "/api/appointments/availability", "/api/appointments/*").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/appointments", "/api/appointments/*/cancel", "/api/appointments/*/checkout", "/api/contact",
-                        "/api/payments/stripe/webhook", "/api/payments/mock/complete", "/api/chat").permitAll()
+                        "/api/payments/stripe/webhook", "/api/payments/mock/complete", "/api/payments/razorpay/verify", "/api/payments/razorpay/webhook", "/api/chat").permitAll()
                 .anyRequest().denyAll())
             .addFilterBefore(rateLimitFilter, UsernamePasswordAuthenticationFilter.class)
             .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);

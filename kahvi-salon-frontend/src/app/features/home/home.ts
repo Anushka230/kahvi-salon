@@ -5,19 +5,17 @@ import { PublicApi } from '../../core/services/public-api.service';
 import { SalonStore } from '../../core/services/salon-store.service';
 import { loadable } from '../../core/util/loadable';
 import { HoursList } from '../../shared/components/hours-list';
-import { Media } from '../../shared/components/media';
 import { ServiceCard } from '../../shared/components/service-card';
 
 @Component({
   selector: 'app-home',
-  imports: [RouterLink, HoursList, ServiceCard, Media],
+  imports: [RouterLink, HoursList, ServiceCard],
   templateUrl: './home.html',
 })
 export class Home {
   private readonly api = inject(PublicApi);
   protected readonly store = inject(SalonStore);
   protected readonly services = loadable(this.api.services());
-  protected readonly gallery = loadable(this.api.gallery());
   protected readonly reviews = loadable(this.api.reviews());
   protected readonly staff = loadable(this.api.staff());
 
@@ -46,9 +44,4 @@ export class Home {
   // Clearly marked placeholders: replace with verified customer reviews (with permission) before launch.
   protected readonly reviewPlaceholders = [1, 2, 3];
 
-  protected readonly previewTiles = computed(() => {
-    const s = this.gallery();
-    const photos = s.status === 'ready' ? s.data.slice(0, 5) : [];
-    return Array.from({ length: 5 }, (_, i) => photos[i] ?? null);
-  });
 }

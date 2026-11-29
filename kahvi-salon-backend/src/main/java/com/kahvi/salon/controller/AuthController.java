@@ -42,6 +42,13 @@ public class AuthController {
         return auth.register(request);
     }
 
+    @PostMapping("/register-customer")
+    @Operation(summary = "Public customer sign-up (CUSTOMER role: no admin access)")
+    @ResponseStatus(HttpStatus.CREATED)
+    public AuthResponse registerCustomer(@Valid @RequestBody CustomerRegisterRequest request) {
+        return auth.registerCustomer(request);
+    }
+
     @GetMapping("/me")
     @Operation(summary = "Current user")
     public UserResponse me(Authentication authentication) {

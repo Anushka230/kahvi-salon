@@ -75,3 +75,9 @@ salon:
   timezone: America/Chicago
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200}
+
+# Razorpay (same provider as the reference project). Empty => not used. When set it takes priority over Stripe.
+razorpay:
+  key-id: ${RAZORPAY_KEY_ID:}
+  key-secret: ${RAZORPAY_KEY_SECRET:}
+  webhook-secret: ${RAZORPAY_WEBHOOK_SECRET:}

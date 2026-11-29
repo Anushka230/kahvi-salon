@@ -91,11 +91,17 @@
   }
   @case ('payments') {
     <div class="panel">
-      <h2>Online payments (Stripe)</h2>
-      <p>Status: <strong>{{ paymentsProvider() === 'STRIPE' ? 'Stripe is connected' : paymentsProvider() === 'MOCK' ? 'Test mode (mock gateway, no real money)' : 'Not connected: customers can only pay at the salon' }}</strong></p>
+      <h2>Online payments (Razorpay or Stripe)</h2>
+      <p>Status: <strong>{{ paymentsProvider() === 'RAZORPAY' ? 'Razorpay is connected' : paymentsProvider() === 'STRIPE' ? 'Stripe is connected' : paymentsProvider() === 'MOCK' ? 'Test mode (mock gateway, no real money)' : 'Not connected: customers can only pay at the salon' }}</strong></p>
       <p class="muted">When connected, customers can choose <em>Pay online by card</em> at booking for any service that has a price. Card details are handled entirely by Stripe. Payments appear on each appointment under <strong>Appointments → Payment</strong>, and count toward revenue.</p>
       @if (paymentsProvider() === 'NONE') {
-        <h3>How to turn it on</h3>
+        <h3>Razorpay (same provider as the reference project)</h3>
+        <ol class="muted">
+          <li>Create a Razorpay account and copy your <strong>Key Id</strong> and <strong>Key Secret</strong> (start with test keys, <code>rzp_test_…</code>). The account must be allowed to accept the currency you charge (USD).</li>
+          <li>Optional but recommended: add the webhook <code>https://&lt;your-backend&gt;/api/payments/razorpay/webhook</code> for the event <code>payment.captured</code> and copy its secret.</li>
+          <li>Set <code>RAZORPAY_KEY_ID</code>, <code>RAZORPAY_KEY_SECRET</code> and <code>RAZORPAY_WEBHOOK_SECRET</code> on the backend and redeploy. When set, Razorpay is used instead of Stripe.</li>
+        </ol>
+        <h3>Or Stripe</h3>
         <ol class="muted">
           <li>Create a Stripe account at stripe.com and copy your <strong>secret key</strong> (start with a test key, <code>sk_test_…</code>).</li>
           <li>In Stripe → Developers → Webhooks, add the endpoint <code>https://&lt;your-backend&gt;/api/payments/stripe/webhook</code> for the events <code>checkout.session.completed</code> and <code>checkout.session.expired</code>, and copy its <strong>signing secret</strong> (<code>whsec_…</code>).</li>

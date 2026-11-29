@@ -3,6 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 
+import { AuthService } from '../../core/services/auth.service';
 import { Header } from './header';
 
 describe('Header (navigation)', () => {
@@ -14,7 +15,18 @@ describe('Header (navigation)', () => {
     const f = TestBed.createComponent(Header);
     f.detectChanges();
     const hrefs = Array.from((f.nativeElement as HTMLElement).querySelectorAll('nav a')).map((a) => a.getAttribute('href'));
-    expect(hrefs).toEqual(['/', '/about', '/services', '/gallery', '/contact', '/book']);
+    expect(hrefs).toEqual(['/', '/about', '/services', '/team', '/contact', '/login', '/book']);   // Login sits next to Book Appointment
+  });
+
+  it('shows My Account and Log out (instead of Login) for a signed-in customer', () => {
+    const auth = TestBed.inject(AuthService);
+    (auth as unknown as { session: { set(v: unknown): void } }).session.set({ token: 't', expiresAt: new Date(Date.now() + 3600_000).toISOString(), user: { id: '1', email: 'c@x.com', fullName: 'C', role: 'CUSTOMER' } });
+    const f = TestBed.createComponent(Header);
+    f.detectChanges();
+    const el = f.nativeElement as HTMLElement;
+    expect(Array.from(el.querySelectorAll('nav a')).map((a) => a.getAttribute('href'))).toContain('/account');
+    expect(Array.from(el.querySelectorAll('nav a')).map((a) => a.getAttribute('href'))).not.toContain('/login');
+    expect(el.textContent).toContain('Log out');
   });
 
   it('toggles the mobile menu and exposes its state to assistive tech', () => {

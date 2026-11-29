@@ -44,6 +44,7 @@ public class PaymentServiceImpl implements PaymentService {
     private final PaymentRepository payments;
     private final PaymentGateway gateway;
     private final AppProperties.Stripe stripe;
+    private final AppProperties.Razorpay razorpay;
     private final AppProperties.Payments cfg;
     private final AppointmentMapper mapper;
     private final ApplicationEventPublisher events;
@@ -51,12 +52,13 @@ public class PaymentServiceImpl implements PaymentService {
     private final Clock clock;
 
     public PaymentServiceImpl(AppointmentRepository appointments, PaymentRepository payments, PaymentGateway gateway,
-                              AppProperties.Stripe stripe, AppProperties.Payments cfg, AppointmentMapper mapper,
+                              AppProperties.Stripe stripe, AppProperties.Razorpay razorpay, AppProperties.Payments cfg, AppointmentMapper mapper,
                               ApplicationEventPublisher events, ObjectMapper json, Clock clock) {
         this.appointments = appointments;
         this.payments = payments;
         this.gateway = gateway;
         this.stripe = stripe;
+        this.razorpay = razorpay;
         this.cfg = cfg;
         this.mapper = mapper;
         this.events = events;
@@ -82,7 +84,7 @@ public class PaymentServiceImpl implements PaymentService {
                 base + "/booking/confirmation?ref=" + a.getReferenceNumber() + "&cancelled=1"));
         a.setCheckoutSessionId(result.sessionId());
         appointments.save(a);
-        return new CheckoutResponse(result.url());
+        return new CheckoutResponse(result.url(), gateway.providerName(), result.keyId(), result.keyId() == null ? null : result.sessionId(), result.amount(), result.currency());
     }
 
     private Appointment findOwned(String reference, String phone) {
@@ -126,6 +128,46 @@ public class PaymentServiceImpl implements PaymentService {
                 if (a.getStatus() == AppointmentStatus.PENDING && a.getPaymentStatus() == PaymentStatus.UNPAID) cancelHold(a);
             });
             default -> log.debug("Ignoring Stripe event {}", type);
+        }
+    }
+
+    // ------------------------------------------------------------------ Razorpay
+    @Override
+    public AppointmentResponse verifyRazorpayPayment(String reference, String orderId, String paymentId, String signature) {
+        if (!"RAZORPAY".equals(gateway.providerName())) throw new NotFoundException("Not found");
+        Appointment a = appointments.findByReferenceNumber(reference.trim().toUpperCase()).orElseThrow(() -> new NotFoundException("Not found"));
+        if (a.getCheckoutSessionId() == null || !a.getCheckoutSessionId().equals(orderId)) throw new NotFoundException("Not found");
+        if (!hmacOk(orderId + "|" + paymentId, razorpay.keySecret(), signature)) throw new ApiException(HttpStatus.BAD_REQUEST, "Payment signature could not be verified");
+        if (a.getPriceSnapshot() == null) throw new BusinessRuleException("No price to pay");
+        recordOnlinePayment(a.getReferenceNumber(), paymentId, cents(a.getPriceSnapshot()), "usd");   // the order was created for exactly this amount
+        return mapper.toPublic(a);
+    }
+
+    @Override
+    public void handleRazorpayWebhook(String payload, String signatureHeader) {
+        String secret = razorpay.webhookSecret();
+        if (secret == null || secret.isBlank()) throw new ApiException(HttpStatus.BAD_REQUEST, "Webhook is not configured");
+        if (payload == null || signatureHeader == null || !hmacOk(payload, secret, signatureHeader)) throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid signature");
+        JsonNode root;
+        try { root = json.readTree(payload); } catch (IOException e) { throw new ApiException(HttpStatus.BAD_REQUEST, "Malformed event"); }
+        String event = root.path("event").asText("");
+        if (!event.equals("payment.captured") && !event.equals("order.paid")) { log.debug("Ignoring Razorpay event {}", event); return; }
+        JsonNode pay = root.path("payload").path("payment").path("entity");
+        String ref = pay.path("notes").path("appointment_reference").asText("");
+        recordOnlinePayment(ref, pay.path("id").asText(), pay.path("amount").asLong(-1), pay.path("currency").asText(""));
+    }
+
+    private static boolean hmacOk(String data, String secret, String expectedHex) {
+        try {
+            javax.crypto.Mac mac = javax.crypto.Mac.getInstance("HmacSHA256");
+            mac.init(new javax.crypto.spec.SecretKeySpec(secret.getBytes(java.nio.charset.StandardCharsets.UTF_8), "HmacSHA256"));
+            byte[] calc = mac.doFinal(data.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder();
+            for (byte x : calc) sb.append(String.format("%02x", x));
+            return java.security.MessageDigest.isEqual(sb.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                    expectedHex == null ? new byte[0] : expectedHex.trim().toLowerCase().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        } catch (java.security.GeneralSecurityException e) {
+            return false;
         }
     }
 

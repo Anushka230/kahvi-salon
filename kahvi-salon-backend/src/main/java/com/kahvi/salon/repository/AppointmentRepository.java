@@ -39,8 +39,17 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID>,
 
     List<Appointment> findByCustomerIdOrderByStartAtDesc(UUID customerId);
 
+    @EntityGraph(attributePaths = {"customer", "service", "staff"})
+    List<Appointment> findByCustomerEmailIgnoreCaseAndCustomerPhoneOrderByStartAtDesc(String email, String phone);
+
+    @EntityGraph(attributePaths = {"customer", "service", "staff"})
+    List<Appointment> findByStartAtGreaterThanEqualAndStartAtLessThanOrderByStartAt(Instant from, Instant to);
+
     @Query("select a.customer.id, count(a), max(a.startAt) from Appointment a where a.customer.id in :ids group by a.customer.id")
     List<Object[]> statsForCustomers(@Param("ids") Collection<UUID> ids);
+
+    @Query("select a.customer.id, min(a.startAt) from Appointment a where a.customer.id in :ids group by a.customer.id")
+    List<Object[]> firstAppointmentForCustomers(@Param("ids") Collection<UUID> ids);
 
     long countByStatus(AppointmentStatus status);
     long countByStartAtGreaterThanEqualAndStartAtLessThan(Instant from, Instant to);

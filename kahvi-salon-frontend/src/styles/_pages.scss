@@ -142,3 +142,12 @@
 .chat__form input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 999px; padding: .5rem .9rem; font: inherit; }
 .chat__form .btn { padding: .45rem 1rem; }
 @media (max-width: 480px) { .chat { right: .5rem; bottom: 5rem; } }
+
+/* ---- Team, join CTA, header button ---- */
+.team-card { text-align: center; background: var(--white); border: 1px solid var(--line); border-radius: 14px; padding: 1.4rem 1.2rem 1.6rem; box-shadow: var(--shadow); }
+.team-card__photo { width: 150px; height: 150px; margin: 0 auto 1rem; border-radius: 50%; overflow: hidden; }
+.team-card__photo img { width: 100%; height: 100%; object-fit: cover; }
+.team-card h3 { margin: 0 0 .2rem; font-size: 1.4rem; }
+.team-card__role { color: var(--champagne-dark); margin: 0 0 1rem; }
+.cta-join { background: var(--cream); }
+.nav__btn { background: none; border: 0; cursor: pointer; font: inherit; }

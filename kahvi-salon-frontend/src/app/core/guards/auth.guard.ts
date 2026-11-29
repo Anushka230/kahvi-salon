@@ -16,3 +16,9 @@ export const loginPageGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
   return auth.isAdmin() ? inject(Router).createUrlTree(['/admin/dashboard']) : true;
 };
+
+/** Customer pages (/account) need a customer login. */
+export const customerGuard: CanActivateFn = (_route, state) => {
+  const auth = inject(AuthService);
+  return auth.isCustomer() ? true : inject(Router).createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
+};

@@ -24,6 +24,11 @@ public final class AppProperties {
     @ConfigurationProperties(prefix = "stripe")
     public record Stripe(String secretKey, String webhookSecret) { }
 
+    @ConfigurationProperties(prefix = "razorpay")
+    public record Razorpay(String keyId, String keySecret, String webhookSecret) {
+        public boolean configured() { return keyId != null && !keyId.isBlank() && keySecret != null && !keySecret.isBlank(); }
+    }
+
     /** appBaseUrl = the public frontend URL (Stripe redirects customers back to it). holdMinutes = how long an unpaid online booking holds its slot. */
     @ConfigurationProperties(prefix = "app.payments")
     public record Payments(String appBaseUrl, boolean mockEnabled, int holdMinutes) { }

@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
 import {
-  Availability, AppointmentView, BookingRequest, BusinessHours, Category, ChatReply, ContactRequest, GalleryCategory, GalleryPhoto,
+  Availability, AppointmentView, BookingRequest, BusinessHours, Category, ChatReply, CheckoutInfo, ContactRequest, GalleryCategory, GalleryPhoto,
   Holiday, PublicSettings, Review, ServiceItem, StaffMember,
 } from '../models/api.models';
 
@@ -49,8 +49,12 @@ export class PublicApi {
     return this.http.post<AppointmentView>(this.base + '/appointments/' + encodeURIComponent(reference) + '/cancel', { phone, reason });
   }
 
-  checkout(reference: string, phone: string): Observable<{ url: string }> {
-    return this.http.post<{ url: string }>(this.base + '/appointments/' + encodeURIComponent(reference) + '/checkout', { phone });
+  razorpayVerify(reference: string, orderId: string, paymentId: string, signature: string): Observable<AppointmentView> {
+    return this.http.post<AppointmentView>(this.base + '/payments/razorpay/verify', { reference, orderId, paymentId, signature });
+  }
+
+  checkout(reference: string, phone: string): Observable<CheckoutInfo> {
+    return this.http.post<CheckoutInfo>(this.base + '/appointments/' + encodeURIComponent(reference) + '/checkout', { phone });
   }
 
   mockComplete(reference: string, session: string): Observable<AppointmentView> {
@@ -58,6 +62,9 @@ export class PublicApi {
   }
 
   sendContact(req: ContactRequest): Observable<void> { return this.http.post<void>(this.base + '/contact', req); }
+
+  /** Needs a customer login (the auth interceptor attaches the token). */
+  myAppointments(): Observable<AppointmentView[]> { return this.http.get<AppointmentView[]>(this.base + '/me/appointments'); }
 
   chat(message: string, history: { role: string; text: string }[]): Observable<ChatReply> {
     return this.http.post<ChatReply>(this.base + '/chat', { message, history });

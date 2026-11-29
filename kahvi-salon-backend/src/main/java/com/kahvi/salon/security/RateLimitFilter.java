@@ -32,6 +32,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
             new Rule("checkout", "POST", Pattern.compile("^/api/appointments/[^/]+/checkout$"), 10, 60_000),
             new Rule("mockpay", "POST", Pattern.compile("^/api/payments/mock/complete$"), 10, 60_000),
             new Rule("contact", "POST", Pattern.compile("^/api/contact$"), 5, 60_000),
+            new Rule("rzpverify", "POST", Pattern.compile("^/api/payments/razorpay/verify$"), 10, 60_000),
+            new Rule("signup", "POST", Pattern.compile("^/api/auth/register-customer$"), 5, 60_000),
             new Rule("chat", "POST", Pattern.compile("^/api/chat$"), 20, 60_000));
 
     private record Window(long start, int count) { }

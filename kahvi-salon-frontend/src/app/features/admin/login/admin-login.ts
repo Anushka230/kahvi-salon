@@ -37,6 +37,11 @@ export class AdminLogin {
     this.auth.login(email.trim(), password).subscribe({
       next: () => {
         this.loading.set(false);
+        if (!this.auth.isAdmin()) {
+          this.auth.logout();
+          this.error.set('This account does not have access to the merchant portal.');
+          return;
+        }
         const ret = this.route.snapshot.queryParamMap.get('returnUrl');
         // only allow in-app admin paths as a return target (no open redirect)
         void this.router.navigateByUrl(ret && ret.startsWith('/admin') && !ret.startsWith('//') ? ret : '/admin/dashboard');

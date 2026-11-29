@@ -5,7 +5,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   AdminAppointment, AdminNotifySettings, AppointmentStatus, CustomerDetail, CustomerSummary, NotificationFeed, BookingSettings, BusinessHours, Category, ContactMessage, ContactSettings,
-  DashboardSummary, GalleryCategory, GalleryPhoto, Holiday, Page, Review, ServiceItem, SmsLog, SmsSettings, StaffMember,
+  AnCalendarMonth, AnDailyReport, AnOverview, DashboardSummary, GalleryCategory, GalleryPhoto, Holiday, Page, Review, ServiceItem, SmsLog, SmsSettings, StaffMember,
 } from '../models/api.models';
 
 export interface AppointmentFilter {
@@ -19,6 +19,12 @@ export type StaffPayload = Omit<StaffMember, 'id'>;
 export class AdminApi {
   private readonly http = inject(HttpClient);
   private readonly base = environment.apiUrl + '/admin';
+
+  analytics(from: string, to: string): Observable<AnOverview> {
+    return this.http.get<AnOverview>(this.base + '/dashboard/analytics', { params: { from, to } });
+  }
+  calendar(month: string): Observable<AnCalendarMonth> { return this.http.get<AnCalendarMonth>(this.base + '/dashboard/calendar', { params: { month } }); }
+  dailyReport(date: string): Observable<AnDailyReport> { return this.http.get<AnDailyReport>(this.base + '/dashboard/daily', { params: { date } }); }
 
   dashboard(): Observable<DashboardSummary> { return this.http.get<DashboardSummary>(this.base + '/dashboard/summary'); }
 

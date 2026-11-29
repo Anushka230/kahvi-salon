@@ -10,6 +10,12 @@ public interface PaymentService {
     /** Verifies the Stripe signature, then records the payment. Safe to call repeatedly with the same event. */
     void handleStripeWebhook(String payload, String signatureHeader);
 
+    /** Razorpay popup finished: verifies the HMAC signature (order_id|payment_id), then records the payment. */
+    AppointmentResponse verifyRazorpayPayment(String reference, String orderId, String paymentId, String signature);
+
+    /** Razorpay webhook (X-Razorpay-Signature over the raw body). */
+    void handleRazorpayWebhook(String payload, String signatureHeader);
+
     /** Dev/test only: completes a mock checkout. */
     AppointmentResponse completeMockPayment(String referenceNumber, String sessionId);
 

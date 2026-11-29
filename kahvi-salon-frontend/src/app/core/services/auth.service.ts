@@ -25,15 +25,21 @@ export class AuthService {
   });
   readonly isAuthenticated = computed(() => this.token() !== null);
   readonly isAdmin = computed(() => this.isAuthenticated() && this.user()?.role === 'ADMIN');
+  readonly isCustomer = computed(() => this.isAuthenticated() && this.user()?.role === 'CUSTOMER');
 
   login(email: string, password: string): Observable<AuthResponse> {
-    return this.http.post<AuthResponse>(environment.apiUrl + '/auth/login', { email, password }).pipe(
-      tap((res) => {
-        const s: Session = { token: res.token, expiresAt: res.expiresAt, user: res.user };
-        this.session.set(s);
-        try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch { /* storage unavailable */ }
-      }),
-    );
+    return this.http.post<AuthResponse>(environment.apiUrl + '/auth/login', { email, password }).pipe(tap((res) => this.start(res)));
+  }
+
+  /** Public customer sign-up (CUSTOMER role: can never reach the merchant dashboard). Signs the customer in. */
+  registerCustomer(fullName: string, email: string, phone: string, password: string): Observable<AuthResponse> {
+    return this.http.post<AuthResponse>(environment.apiUrl + '/auth/register-customer', { fullName, email, phone, password }).pipe(tap((res) => this.start(res)));
+  }
+
+  private start(res: AuthResponse): void {
+    const s: Session = { token: res.token, expiresAt: res.expiresAt, user: res.user };
+    this.session.set(s);
+    try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch { /* storage unavailable */ }
   }
 
   logout(): void {

@@ -1,0 +1,211 @@
+<div class="dash-head">
+  <h1>Dashboard</h1>
+  <p><a class="btn btn--dark btn--sm" routerLink="/admin/appointments">Manage appointments</a></p>
+</div>
+
+@if (error()) { <div class="alert alert--error" role="alert">{{ error() }}</div> }
+
+<!-- ============================== today / overall -->
+@if (summary(); as s) {
+  <div class="stat-grid">
+    <div class="stat"><div class="stat__label">Today</div><div class="stat__value">{{ s.todaysAppointments }}</div></div>
+    <div class="stat"><div class="stat__label">Upcoming</div><div class="stat__value">{{ s.upcomingAppointments }}</div></div>
+    <div class="stat"><div class="stat__label">Pending</div><div class="stat__value">{{ s.pendingAppointments }}</div></div>
+    <div class="stat"><div class="stat__label">All-time bookings</div><div class="stat__value">{{ s.totalAppointments }}</div></div>
+    <div class="stat stat--accent"><div class="stat__label">All-time revenue</div><div class="stat__value">{{ money(s.revenue) }}</div></div>
+  </div>
+}
+
+<!-- ============================== monthly calendar + daily report -->
+<div class="dash-two mt-2">
+  <section class="panel">
+    <div class="dash-row">
+      <h2>Bookings calendar</h2>
+      <div class="dash-nav">
+        <button class="btn btn--outline btn--sm" type="button" (click)="shiftMonth(-1)" aria-label="Previous month">&lsaquo;</button>
+        <strong>{{ monthTitle() }}</strong>
+        <button class="btn btn--outline btn--sm" type="button" (click)="shiftMonth(1)" aria-label="Next month">&rsaquo;</button>
+      </div>
+    </div>
+    <div class="mcal" role="grid" aria-label="Monthly bookings">
+      @for (w of weekdays; track w) { <div class="mcal__dow">{{ w }}</div> }
+      @for (c of cells(); track $index) {
+        @if (c) {
+          <button type="button" class="mcal__day" [class.is-today]="c.date === today" [class.is-selected]="c.date === selectedDate()"
+                  [style.--heat]="c.heat" (click)="pickDay(c.date)" [attr.aria-label]="c.date + ': ' + c.total + ' bookings'">
+            <span class="mcal__n">{{ c.day }}</span>
+            @if (c.total) { <span class="mcal__count">{{ c.total }}</span> }
+            @if (c.cancelled) { <span class="mcal__cx">{{ c.cancelled }} cancelled</span> }
+          </button>
+        } @else { <div class="mcal__blank"></div> }
+      }
+    </div>
+    @if (monthTotals(); as t) { <p class="muted mt-1">{{ t.total }} bookings this month ({{ t.cancelled }} cancelled). Click a day for its report.</p> }
+  </section>
+
+  <section class="panel">
+    <div class="dash-row">
+      <h2>Daily report</h2>
+      <div class="dash-nav">
+        <input type="date" [ngModel]="selectedDate()" (ngModelChange)="pickDay($event)" aria-label="Report date">
+        <button class="btn btn--outline btn--sm" type="button" (click)="print()">Print</button>
+      </div>
+    </div>
+    @if (daily(); as d) {
+      <div class="mini-stats">
+        <div><span>Bookings</span><strong>{{ d.total }}</strong></div>
+        <div><span>Completed</span><strong>{{ d.completed }}</strong></div>
+        <div><span>Cancelled</span><strong>{{ d.cancelled }}</strong></div>
+        <div><span>No-shows</span><strong>{{ d.noShow }}</strong></div>
+        <div><span>Collected</span><strong>{{ money(d.revenue) }}</strong></div>
+      </div>
+      @if (d.paymentMethods.length) {
+        <p class="muted">Paid via: @for (m of d.paymentMethods; track m.method) { <span class="chip">{{ m.method }} {{ money(m.amount) }}</span> }</p>
+      }
+      @if (d.rows.length) {
+        <div class="table-wrap">
+          <table class="data">
+            <thead><tr><th>Time</th><th>Customer / call</th><th>Service</th><th>Specialist</th><th>Status</th><th>Paid</th></tr></thead>
+            <tbody>
+              @for (r of d.rows; track r.reference) {
+                <tr>
+                  <td>{{ clock(r.time) }}</td>
+                  <td>{{ r.customerName }}<br><a [href]="telHref(r.phone)">&#9990; {{ r.phone }}</a></td>
+                  <td>{{ r.service }}</td>
+                  <td>{{ r.staff }}</td>
+                  <td><span class="badge badge--{{ r.status }}">{{ r.status }}</span></td>
+                  <td>{{ r.paid ? money(r.paid) : '-' }}@if (r.paymentMethod) { <br><small class="muted">{{ r.paymentMethod }}</small> }</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else { <p class="muted">No bookings on this day.</p> }
+    }
+  </section>
+</div>
+
+<!-- ============================== period analytics -->
+<section class="panel">
+  <div class="dash-row">
+    <h2>Sales &amp; performance</h2>
+    <div class="dash-nav">
+      <button class="btn btn--outline btn--sm" type="button" (click)="preset(7)">7 days</button>
+      <button class="btn btn--outline btn--sm" type="button" (click)="preset(30)">30 days</button>
+      <button class="btn btn--outline btn--sm" type="button" (click)="preset(90)">90 days</button>
+      <input type="date" [(ngModel)]="from" aria-label="From date"> <span>to</span> <input type="date" [(ngModel)]="to" aria-label="To date">
+      <button class="btn btn--dark btn--sm" type="button" (click)="loadOverview()">Apply</button>
+    </div>
+  </div>
+  @if (loading()) { <div class="spinner" role="status" aria-label="Loading"></div> }
+  @if (overview(); as o) {
+    <p class="muted">{{ o.from }} to {{ o.to }}. Revenue counts only payments recorded on appointments in this period (refunds excluded).</p>
+    <div class="stat-grid stat-grid--sm">
+      <div class="stat stat--accent"><div class="stat__label">Revenue</div><div class="stat__value">{{ money(o.kpis.revenue) }}</div></div>
+      <div class="stat"><div class="stat__label">Bookings</div><div class="stat__value">{{ o.kpis.bookings }}</div></div>
+      <div class="stat"><div class="stat__label">Average sale</div><div class="stat__value">{{ money(o.kpis.averageSale) }}</div></div>
+      <div class="stat"><div class="stat__label">Completed</div><div class="stat__value">{{ o.kpis.completed }}</div></div>
+      <div class="stat"><div class="stat__label">Cancelled</div><div class="stat__value">{{ o.kpis.cancelled }}</div></div>
+      <div class="stat"><div class="stat__label">No-shows</div><div class="stat__value">{{ o.kpis.noShow }}</div></div>
+      <div class="stat"><div class="stat__label">New customers</div><div class="stat__value">{{ o.kpis.newCustomers }}</div></div>
+      <div class="stat"><div class="stat__label">Returning</div><div class="stat__value">{{ o.kpis.returningCustomers }}</div></div>
+    </div>
+
+    <div class="dash-row mt-2">
+      <h3>Which time and day sell the most</h3>
+      <div class="dash-nav">
+        <button class="btn btn--sm" [class.btn--dark]="hourMetric() === 'revenue'" [class.btn--outline]="hourMetric() !== 'revenue'" type="button" (click)="hourMetric.set('revenue')">Sales $</button>
+        <button class="btn btn--sm" [class.btn--dark]="hourMetric() === 'bookings'" [class.btn--outline]="hourMetric() !== 'bookings'" type="button" (click)="hourMetric.set('bookings')">Bookings</button>
+      </div>
+    </div>
+    @if (hasSales()) {
+      <p class="peak">
+        @if (o.peakHour !== null) { Busiest hour: <strong>{{ hourLabel(o.peakHour) }}</strong>. }
+        @if (o.peakWeekday) { Best day: <strong>{{ o.peakWeekday }}</strong>. }
+      </p>
+    } @else { <p class="muted">No bookings or sales in this period yet.</p> }
+
+    <div class="dash-two">
+      <div>
+        <h4>By hour of day</h4>
+        <div class="bars">
+          @for (h of hours(); track h.hour) {
+            <div class="bars__row" [class.is-peak]="h.hour === o.peakHour">
+              <span class="bars__label">{{ hourLabel(h.hour) }}</span>
+              <span class="bars__track"><span class="bars__fill" [style.width.%]="pct(value(h), hourValues())"></span></span>
+              <span class="bars__val">{{ shown(value(h)) }}</span>
+            </div>
+          }
+        </div>
+      </div>
+      <div>
+        <h4>By day of week</h4>
+        <div class="bars">
+          @for (w of o.byWeekday; track w.dayOfWeek) {
+            <div class="bars__row" [class.is-peak]="w.name === o.peakWeekday">
+              <span class="bars__label">{{ w.name.slice(0, 3) }}</span>
+              <span class="bars__track"><span class="bars__fill" [style.width.%]="pct(value(w), weekdayValues())"></span></span>
+              <span class="bars__val">{{ shown(value(w)) }}</span>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+
+    <h4 class="mt-2">Day by day</h4>
+    <div class="spark" role="img" aria-label="Daily trend">
+      @for (d of o.byDay; track d.date) {
+        <span class="spark__col" [title]="d.date + ': ' + shown(value(d))"><span class="spark__bar" [style.height.%]="pct(value(d), dayValues())"></span></span>
+      }
+    </div>
+    <p class="muted" style="font-size:.8rem;display:flex;justify-content:space-between"><span>{{ shortDate(o.from) }}</span><span>{{ shortDate(o.to) }}</span></p>
+  }
+</section>
+
+@if (overview(); as o) {
+  <div class="dash-two">
+    <section class="panel">
+      <h2>Services</h2>
+      @if (o.services.length) {
+        <div class="table-wrap"><table class="data">
+          <thead><tr><th>Service</th><th>Category</th><th>Bookings</th><th>Revenue</th></tr></thead>
+          <tbody>@for (s of o.services; track s.name) { <tr><td>{{ s.name }}</td><td>{{ s.category }}</td><td>{{ s.bookings }}</td><td>{{ money(s.revenue) }}</td></tr> }</tbody>
+        </table></div>
+      } @else { <p class="muted">No bookings in this period.</p> }
+    </section>
+
+    <section class="panel">
+      <h2>Specialists</h2>
+      @if (o.staff.length) {
+        <div class="table-wrap"><table class="data">
+          <thead><tr><th>Specialist</th><th>Bookings</th><th>Completed</th><th>Cancelled</th><th>Revenue</th></tr></thead>
+          <tbody>@for (s of o.staff; track s.name) { <tr><td>{{ s.name }}</td><td>{{ s.bookings }}</td><td>{{ s.completed }}</td><td>{{ s.cancelled }}</td><td>{{ money(s.revenue) }}</td></tr> }</tbody>
+        </table></div>
+      } @else { <p class="muted">No bookings in this period.</p> }
+    </section>
+  </div>
+
+  <div class="dash-two">
+    <section class="panel">
+      <h2>Customers</h2>
+      <p class="muted">{{ o.kpis.uniqueCustomers }} customers booked: <strong>{{ o.kpis.newCustomers }}</strong> new and <strong>{{ o.kpis.returningCustomers }}</strong> returning. Top customers by spend:</p>
+      @if (o.topCustomers.length) {
+        <div class="table-wrap"><table class="data">
+          <thead><tr><th>Customer</th><th>Call</th><th>Bookings</th><th>Spent</th></tr></thead>
+          <tbody>@for (c of o.topCustomers; track c.phone) { <tr><td>{{ c.name }}<br><small class="muted">{{ c.email }}</small></td><td><a [href]="telHref(c.phone)">&#9990; {{ c.phone }}</a></td><td>{{ c.bookings }}</td><td>{{ money(c.spent) }}</td></tr> }</tbody>
+        </table></div>
+      } @else { <p class="muted">No customers in this period.</p> }
+      <p><a class="btn btn--outline btn--sm" routerLink="/admin/customers">All customers</a></p>
+    </section>
+
+    <section class="panel">
+      <h2>Payments</h2>
+      @if (o.paymentMethods.length) {
+        <div class="table-wrap"><table class="data">
+          <thead><tr><th>Method</th><th>Payments</th><th>Amount</th></tr></thead>
+          <tbody>@for (m of o.paymentMethods; track m.method) { <tr><td>{{ m.method }}</td><td>{{ m.payments }}</td><td>{{ money(m.amount) }}</td></tr> }</tbody>
+        </table></div>
+      } @else { <p class="muted">No payments recorded in this period. Payments are recorded when you mark an appointment completed (or when a customer pays online).</p> }
+    </section>
+  </div>
+}

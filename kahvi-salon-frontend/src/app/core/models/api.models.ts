@@ -1,7 +1,9 @@
 export type AppointmentStatus = 'PENDING' | 'CONFIRMED' | 'COMPLETED' | 'CANCELLED' | 'NO_SHOW';
 export type PaymentMethod = 'PAY_AT_SALON' | 'ONLINE_CARD';
 export type PaymentStatus = 'UNPAID' | 'PAID' | 'REFUND_DUE' | 'REFUNDED';
-export type PaymentsProvider = 'STRIPE' | 'MOCK' | 'NONE';
+export type PaymentsProvider = 'STRIPE' | 'RAZORPAY' | 'MOCK' | 'NONE';
+/** Redirect providers send url; Razorpay sends keyId/orderId/amount/currency for its popup. */
+export interface CheckoutInfo { url?: string | null; provider?: string; keyId?: string | null; orderId?: string | null; amount?: number; currency?: string | null; }
 export type GalleryCategory = 'HAIRCUTS' | 'HAIR_COLORING' | 'HIGHLIGHTS' | 'BALAYAGE' | 'HAIR_TRANSFORMATIONS' | 'STYLING' | 'FACIALS' | 'NAILS' | 'MAKEUP' | 'MASSAGE' | 'THREADING_WAXING';
 
 export interface ApiProblem {
@@ -142,7 +144,7 @@ export interface SmsLog {
   createdAt: string;
   sentAt: string | null;
 }
-export interface AuthUser { id: string; email: string; fullName: string; role: 'ADMIN' | 'STAFF'; }
+export interface AuthUser { id: string; email: string; fullName: string; role: 'ADMIN' | 'STAFF' | 'CUSTOMER'; phone?: string | null; }
 export interface AuthResponse { token: string; expiresAt: string; user: AuthUser; }
 
 export interface Review { id: string; authorName: string; rating: number; text: string; source: string | null; published: boolean; createdAt: string; }
@@ -152,3 +154,21 @@ export interface CustomerDetail { customer: CustomerSummary; notes: string | nul
 export interface AdminNotification { id: string; type: string; message: string; appointmentId: string | null; referenceNumber: string | null; read: boolean; createdAt: string; }
 export interface NotificationFeed { unreadCount: number; items: AdminNotification[]; }
 export interface AdminNotifySettings { enabled: boolean; phone: string; }
+
+// ---- merchant dashboard analytics (all figures come from recorded payments and real bookings)
+export interface AnKpis { bookings: number; completed: number; cancelled: number; noShow: number; revenue: number; averageSale: number; uniqueCustomers: number; newCustomers: number; returningCustomers: number; }
+export interface AnDay { date: string; bookings: number; revenue: number; }
+export interface AnHour { hour: number; bookings: number; revenue: number; }
+export interface AnWeekday { dayOfWeek: number; name: string; bookings: number; revenue: number; }
+export interface AnService { name: string; category: string; bookings: number; revenue: number; }
+export interface AnStaff { name: string; bookings: number; completed: number; cancelled: number; revenue: number; }
+export interface AnMethod { method: string; payments: number; amount: number; }
+export interface AnCustomer { name: string; phone: string; email: string; bookings: number; spent: number; }
+export interface AnOverview {
+  from: string; to: string; kpis: AnKpis; byDay: AnDay[]; byHour: AnHour[]; byWeekday: AnWeekday[]; services: AnService[]; staff: AnStaff[];
+  paymentMethods: AnMethod[]; topCustomers: AnCustomer[]; peakHour: number | null; peakWeekday: string | null;
+}
+export interface AnCalendarDay { date: string; total: number; pending: number; confirmed: number; completed: number; cancelled: number; noShow: number; }
+export interface AnCalendarMonth { month: string; days: AnCalendarDay[]; }
+export interface AnDailyRow { time: string; reference: string; customerName: string; phone: string; service: string; staff: string; status: string; price: number | null; paid: number; paymentMethod: string | null; paymentStatus: string; }
+export interface AnDailyReport { date: string; total: number; completed: number; cancelled: number; noShow: number; revenue: number; paymentMethods: AnMethod[]; services: AnService[]; rows: AnDailyRow[]; }

@@ -4,6 +4,8 @@ import { Router, RouterLink } from '@angular/router';
 import { Subscription, forkJoin } from 'rxjs';
 
 import { Category, PaymentMethod, ServiceItem, Slot, StaffMember } from '../../core/models/api.models';
+import { AuthService } from '../../core/services/auth.service';
+import { RazorpayLauncher } from '../../core/services/razorpay.service';
 import { Redirector } from '../../core/services/redirect.service';
 import { PublicApi } from '../../core/services/public-api.service';
 import { SalonStore } from '../../core/services/salon-store.service';
@@ -30,10 +32,14 @@ export class Booking {
   private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
   private readonly redirect = inject(Redirector);
+  private readonly razorpay = inject(RazorpayLauncher);
   protected readonly store = inject(SalonStore);
 
   /** Optional ?service=<id> from the services page (bound via withComponentInputBinding). */
   readonly service = input<string | undefined>();
+  /** Optional ?staff=<id> from the Our Team page. */
+  readonly preferredStaff = input<string | undefined>(undefined, { alias: 'staff' });
+  private readonly auth = inject(AuthService);
 
   protected readonly steps = STEPS;
   protected readonly step = signal(1);
@@ -92,10 +98,16 @@ export class Booking {
 
   constructor() {
     this.store.load();
+    const me = this.auth.user();
+    if (this.auth.isCustomer() && me) {   // logged-in customers don't retype their details
+      this.form.patchValue({ fullName: me.fullName, email: me.email, phone: me.phone ?? '' });
+    }
     effect(() => {
       const s = this.catalog();
       if (s.status !== 'ready') return;
       this.staffList = s.data.staff;
+      const wantedStaff = this.preferredStaff();
+      if (wantedStaff && this.selectedStaffId() === null && s.data.staff.some((x) => x.id === wantedStaff)) this.selectedStaffId.set(wantedStaff);
       const wanted = this.service();
       if (wanted && !this.selectedService()) {
         const match = s.data.services.find((x) => x.id === wanted);
@@ -188,7 +200,18 @@ export class Booking {
         if (method === 'ONLINE_CARD') {
           // The booking exists (slot held). Send the customer to the secure hosted payment page.
           this.api.checkout(appointment.referenceNumber, v.phone.trim()).subscribe({
-            next: (r) => this.redirect.to(r.url),
+            next: (r) => {
+              if (r.provider === 'RAZORPAY') {
+                const fallback = () => { this.submitting.set(false); void this.router.navigate(['/booking/confirmation'], { state: { appointment } }); };
+                this.razorpay.open(r, appointment.referenceNumber, { name: v.fullName.trim(), email: v.email.trim(), phone: v.phone.trim() }).then(
+                  (paid) => {
+                    this.submitting.set(false);
+                    void this.router.navigate(['/booking/confirmation'], paid ? { queryParams: { ref: appointment.referenceNumber, paid: 1 } } : { state: { appointment } });
+                  },
+                  fallback,
+                );
+              } else this.redirect.to(r.url as string);
+            },
             error: () => { this.submitting.set(false); void this.router.navigate(['/booking/confirmation'], { state: { appointment } }); },
           });
           return;

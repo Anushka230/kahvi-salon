@@ -58,21 +58,6 @@
   </div>
 </section>
 
-<section class="section">
-  <div class="container">
-    <div class="section__head">
-      <span class="eyebrow">Our work</span>
-      <h2>Gallery</h2>
-    </div>
-    <div class="gallery-preview">
-      @for (photo of previewTiles(); track $index) {
-        <div class="tile"><app-media [src]="photo?.imageUrl" [alt]="photo?.title || 'Salon photo'" label="K" /></div>
-      }
-    </div>
-    <p class="center mt-3"><a class="btn btn--outline" routerLink="/gallery">View gallery</a></p>
-  </div>
-</section>
-
 <section class="section section--cream reviews">
   <div class="container">
     <div class="section__head">
@@ -103,6 +88,14 @@
         </div>
       }
     }
+  </div>
+</section>
+
+<section class="section cta-join">
+  <div class="container center">
+    <h2>Ready to Transform?</h2>
+    <p class="lead">Join our community for faster booking and all your appointments in one place.</p>
+    <a class="btn btn--primary" routerLink="/register">Join Now</a>
   </div>
 </section>
 

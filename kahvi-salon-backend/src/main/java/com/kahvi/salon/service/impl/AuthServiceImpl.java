@@ -1,7 +1,9 @@
 package com.kahvi.salon.service.impl;
 
 import com.kahvi.salon.dto.*;
+import com.kahvi.salon.entity.Role;
 import com.kahvi.salon.entity.User;
+import com.kahvi.salon.validation.PhoneNumbers;
 import com.kahvi.salon.exception.ConflictException;
 import com.kahvi.salon.repository.UserRepository;
 import com.kahvi.salon.security.JwtService;
@@ -48,12 +50,27 @@ public class AuthServiceImpl implements AuthService {
         return toResponse(users.save(u));
     }
 
+    @Override @Transactional
+    public AuthResponse registerCustomer(CustomerRegisterRequest r) {
+        String email = r.email().trim().toLowerCase();
+        if (users.existsByEmailIgnoreCase(email)) throw new ConflictException("An account with that email already exists. Please log in.");
+        User u = new User();
+        u.setEmail(email);
+        u.setFullName(r.fullName().trim());
+        u.setPhone(PhoneNumbers.normalize(r.phone()));
+        u.setPasswordHash(encoder.encode(r.password()));
+        u.setRole(Role.CUSTOMER);
+        users.save(u);
+        JwtService.Issued issued = jwt.issue(u);
+        return new AuthResponse(issued.token(), issued.expiresAt(), toResponse(u));
+    }
+
     @Override
     public UserResponse me(String email) {
         return toResponse(users.findByEmailIgnoreCase(email).orElseThrow(() -> new BadCredentialsException("Unknown user")));
     }
 
     private UserResponse toResponse(User u) {
-        return new UserResponse(u.getId(), u.getEmail(), u.getFullName(), u.getRole());
+        return new UserResponse(u.getId(), u.getEmail(), u.getFullName(), u.getRole(), u.getPhone());
     }
 }

@@ -23,12 +23,31 @@ import java.util.UUID;
 public class AdminDashboardController {
 
     private final DashboardService dashboard;
+    private final AnalyticsService analytics;
 
-    public AdminDashboardController(DashboardService dashboard) {
+    public AdminDashboardController(DashboardService dashboard, AnalyticsService analytics) {
         this.dashboard = dashboard;
+        this.analytics = analytics;
     }
 
 
     @GetMapping("/summary")
     public DashboardSummary summary() { return dashboard.summary(); }
+
+    @GetMapping("/analytics")
+    @Operation(summary = "Sales, bookings, services, customers and specialists for a period (default: last 30 days)")
+    public AnalyticsDto.Overview analytics(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+                                           @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        return analytics.overview(from, to);
+    }
+
+    @GetMapping("/calendar")
+    @Operation(summary = "Bookings per day for a month (yyyy-MM)")
+    public AnalyticsDto.CalendarMonth calendar(@RequestParam java.time.YearMonth month) { return analytics.calendar(month); }
+
+    @GetMapping("/daily")
+    @Operation(summary = "Daily report: every booking of one day plus totals")
+    public AnalyticsDto.DailyReport daily(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+        return analytics.daily(date);
+    }
 }

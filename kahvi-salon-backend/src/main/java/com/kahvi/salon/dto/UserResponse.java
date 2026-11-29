@@ -9,4 +9,4 @@ import java.time.*;
 import java.util.List;
 import java.util.UUID;
 
-public record UserResponse(UUID id, String email, String fullName, Role role) { }
+public record UserResponse(UUID id, String email, String fullName, Role role, String phone) { }

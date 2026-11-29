@@ -1,16 +1,128 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
+import { AnCalendarMonth, AnDailyReport, AnHour, AnOverview, DashboardSummary } from '../../../core/models/api.models';
 import { AdminApi } from '../../../core/services/admin-api.service';
-import { formatPrice } from '../../../core/util/format';
-import { loadable } from '../../../core/util/loadable';
+import { problemMessage } from '../../../core/util/errors';
+import { addDaysIso, formatClock, formatPrice, todayInSalon } from '../../../core/util/format';
 
+type Metric = 'revenue' | 'bookings';
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+/**
+ * Merchant dashboard: monthly booking calendar, daily report, sales by hour / weekday / day, and service, customer and
+ * specialist breakdowns. Every figure is computed by the backend from real bookings and recorded payments.
+ */
 @Component({
   selector: 'app-admin-dashboard',
-  imports: [RouterLink],
-  template: '<h1>Dashboard</h1>@if (state(); as s) {@if (s.status === \'loading\') { <div class="spinner" role="status" aria-label="Loading"></div> }@if (s.status === \'error\') { <div class="alert alert--error" role="alert">{{ s.message }}</div> }@if (s.status === \'ready\') {<div class="stat-grid"><div class="stat"><div class="stat__label">Total appointments</div><div class="stat__value">{{ s.data.totalAppointments }}</div></div><div class="stat"><div class="stat__label">Today</div><div class="stat__value">{{ s.data.todaysAppointments }}</div></div><div class="stat"><div class="stat__label">Upcoming</div><div class="stat__value">{{ s.data.upcomingAppointments }}</div></div><div class="stat"><div class="stat__label">Pending</div><div class="stat__value">{{ s.data.pendingAppointments }}</div></div><div class="stat"><div class="stat__label">Completed</div><div class="stat__value">{{ s.data.completedAppointments }}</div></div><div class="stat"><div class="stat__label">Cancelled</div><div class="stat__value">{{ s.data.cancelledAppointments }}</div></div><div class="stat"><div class="stat__label">No-shows</div><div class="stat__value">{{ s.data.noShowAppointments }}</div></div><div class="stat stat--accent"><div class="stat__label">Revenue</div><div class="stat__value">{{ money(s.data.revenue) }}</div></div></div><p class="muted mt-1">Revenue counts only payments recorded when you mark an appointment completed. It is never estimated from service prices.</p><p><a class="btn btn--dark btn--sm" routerLink="/admin/appointments">Manage appointments</a></p>}}',
+  imports: [RouterLink, FormsModule],
+  templateUrl: './admin-dashboard.html',
 })
 export class AdminDashboard {
-  protected readonly state = loadable(inject(AdminApi).dashboard());
-  protected money(v: number): string { return formatPrice(v); }
+  private readonly api = inject(AdminApi);
+
+  protected readonly today = todayInSalon().iso;
+  protected readonly weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+  protected readonly summary = signal<DashboardSummary | null>(null);
+  protected readonly overview = signal<AnOverview | null>(null);
+  protected readonly calendar = signal<AnCalendarMonth | null>(null);
+  protected readonly daily = signal<AnDailyReport | null>(null);
+  protected readonly error = signal<string | null>(null);
+  protected readonly loading = signal(true);
+
+  protected from = addDaysIso(this.today, -29);
+  protected to = this.today;
+  protected readonly month = signal(this.today.slice(0, 7));
+  protected readonly selectedDate = signal(this.today);
+  protected readonly hourMetric = signal<Metric>('revenue');
+
+  constructor() {
+    this.api.dashboard().subscribe({ next: (s) => this.summary.set(s), error: (e: unknown) => this.error.set(problemMessage(e)) });
+    this.loadOverview();
+    this.loadCalendar();
+    this.loadDaily();
+  }
+
+  // ------------------------------------------------------------------ loading
+  protected loadOverview(): void {
+    this.loading.set(true);
+    this.api.analytics(this.from, this.to).subscribe({
+      next: (o) => { this.overview.set(o); this.loading.set(false); this.error.set(null); },
+      error: (e: unknown) => { this.loading.set(false); this.error.set(problemMessage(e)); },
+    });
+  }
+
+  protected preset(days: number): void {
+    this.to = this.today;
+    this.from = addDaysIso(this.today, -(days - 1));
+    this.loadOverview();
+  }
+
+  protected loadCalendar(): void {
+    this.api.calendar(this.month()).subscribe({ next: (c) => this.calendar.set(c), error: (e: unknown) => this.error.set(problemMessage(e)) });
+  }
+
+  protected loadDaily(): void {
+    this.api.dailyReport(this.selectedDate()).subscribe({ next: (d) => this.daily.set(d), error: (e: unknown) => this.error.set(problemMessage(e)) });
+  }
+
+  protected shiftMonth(delta: number): void {
+    const [y, m] = this.month().split('-').map(Number);
+    const d = new Date(Date.UTC(y, m - 1 + delta, 1));
+    this.month.set(d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0'));
+    this.loadCalendar();
+  }
+
+  protected pickDay(iso: string): void { this.selectedDate.set(iso); this.loadDaily(); }
+
+  // ------------------------------------------------------------------ view helpers
+  protected readonly monthTitle = computed(() => {
+    const [y, m] = this.month().split('-').map(Number);
+    return MONTHS[m - 1] + ' ' + y;
+  });
+
+  /** Calendar cells: blanks before the 1st (weeks start on Monday) followed by every day of the month. */
+  protected readonly cells = computed(() => {
+    const c = this.calendar();
+    if (!c || c.month !== this.month()) return [];
+    const first = new Date(c.days[0].date + 'T12:00:00Z').getUTCDay();   // 0 = Sunday
+    const blanks = (first + 6) % 7;
+    const max = Math.max(1, ...c.days.map((d) => d.total));
+    return [
+      ...Array.from({ length: blanks }, () => null),
+      ...c.days.map((d) => ({ ...d, day: Number(d.date.slice(8)), heat: d.total / max })),
+    ];
+  });
+
+  protected readonly monthTotals = computed(() => {
+    const c = this.calendar();
+    return c ? { total: c.days.reduce((a, d) => a + d.total, 0), cancelled: c.days.reduce((a, d) => a + d.cancelled, 0) } : null;
+  });
+
+  /** Business-hour range of the hourly chart: the hours with activity, padded by one hour either side (min 9-18). */
+  protected readonly hours = computed<AnHour[]>(() => {
+    const o = this.overview();
+    if (!o) return [];
+    const active = o.byHour.filter((h) => h.bookings > 0 || h.revenue > 0).map((h) => h.hour);
+    const lo = Math.max(0, Math.min(9, ...(active.length ? active : [9])) - (active.length ? 1 : 0));
+    const hi = Math.min(23, Math.max(18, ...(active.length ? active : [18])) + (active.length ? 1 : 0));
+    return o.byHour.filter((h) => h.hour >= lo && h.hour <= hi);
+  });
+
+  protected value(x: { revenue: number; bookings: number }): number { return this.hourMetric() === 'revenue' ? x.revenue : x.bookings; }
+  protected pct(v: number, all: number[]): number { const m = Math.max(0, ...all); return m > 0 ? Math.max(2, Math.round((v / m) * 100)) : 0; }
+  protected hourValues(): number[] { return this.hours().map((h) => this.value(h)); }
+  protected weekdayValues(): number[] { return (this.overview()?.byWeekday ?? []).map((w) => this.value(w)); }
+  protected dayValues(): number[] { return (this.overview()?.byDay ?? []).map((d) => this.value(d)); }
+
+  protected hourLabel(h: number): string { return formatClock(String(h).padStart(2, '0') + ':00'); }
+  protected shown(v: number): string { return this.hourMetric() === 'revenue' ? this.money(v) : String(v); }
+  protected money(v: number | null | undefined): string { return formatPrice(v ?? 0); }
+  protected hasSales(): boolean { const o = this.overview(); return !!o && (o.kpis.revenue > 0 || o.kpis.bookings > 0); }
+  protected clock(t: string): string { return formatClock(t); }
+  protected telHref(phone: string): string { return 'tel:' + phone.replace(/[^+\d]/g, ''); }
+  protected shortDate(iso: string): string { return iso.slice(5).replace('-', '/'); }
+  protected print(): void { window.print(); }
 }

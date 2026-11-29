@@ -228,3 +228,9 @@ The menu is a **beauty salon** catalog (Facial, Hair, Nails, Massage, Makeup, Th
 ## Chat assistant
 
 A floating chat widget on the customer site calls `POST /api/chat` (rate-limited, no login). Answers come only from the salon's own data (services, durations, contact, hours status) and never invent prices or hours. Optional: set `ANTHROPIC_API_KEY` (and `AI_MODEL`) on the backend so Claude phrases the answers from that same data; without a key a built-in keyword assistant answers. The home page stats band shows real counts (services, categories, specialists), not marketing numbers.
+
+## Customer accounts, Razorpay and the analytics dashboard
+
+- **Customer accounts:** `POST /api/auth/register-customer` / `POST /api/auth/login` (role `CUSTOMER`, migration `V8`). A customer sees only bookings made with the same email **and** phone (`GET /api/me/appointments`) and can never call `/api/admin/**`. The merchant portal refuses non-admin logins. There is no email verification yet.
+- **Online payments:** set `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` (+ `RAZORPAY_WEBHOOK_SECRET`) to use Razorpay (popup checkout, server-side HMAC verification at `/api/payments/razorpay/verify` and `/webhook`); it takes priority over Stripe. Your Razorpay account must be allowed to charge USD. Tested with signed payloads only, not against Razorpay's live API.
+- **Merchant dashboard** (`/api/admin/dashboard/analytics|calendar|daily`): monthly booking calendar, daily report, sales by hour and weekday, day-by-day trend, service / specialist / customer breakdowns, new vs returning customers, payment methods. Revenue is only payments actually recorded (never estimated).
