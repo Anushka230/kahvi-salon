@@ -36,6 +36,20 @@ export class AuthService {
     return this.http.post<AuthResponse>(environment.apiUrl + '/auth/register-customer', { fullName, email, phone, password }).pipe(tap((res) => this.start(res)));
   }
 
+  /** Customer sign-in with a Google ID token (verified by the backend). */
+  loginWithGoogle(credential: string): Observable<AuthResponse> {
+    return this.http.post<AuthResponse>(environment.apiUrl + '/auth/google', { credential }).pipe(tap((res) => this.start(res)));
+  }
+
+  /** Keeps the signed-in customer's cached profile current (e.g. after adding a phone number). */
+  updateUser(user: AuthUser): void {
+    const s = this.session();
+    if (!s) return;
+    const next = { ...s, user };
+    this.session.set(next);
+    try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+  }
+
   private start(res: AuthResponse): void {
     const s: Session = { token: res.token, expiresAt: res.expiresAt, user: res.user };
     this.session.set(s);

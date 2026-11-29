@@ -70,7 +70,6 @@ public class PaymentServiceImpl implements PaymentService {
     @Override
     public CheckoutResponse startCheckout(String reference, String phone) {
         Appointment a = findOwned(reference, phone);
-        if (a.getPaymentMethod() != PaymentMethod.ONLINE_CARD) throw new BusinessRuleException("This booking is not set up for online payment.");
         if (a.getPaymentStatus() == PaymentStatus.PAID) throw new BusinessRuleException("This booking has already been paid.");
         if (!a.getStatus().isActive()) throw new BusinessRuleException("This booking has expired or was cancelled. Please make a new booking.");
         if (!gateway.enabled()) throw new BusinessRuleException("Online payment is not available right now. Please pay at the salon.");
@@ -207,6 +206,7 @@ public class PaymentServiceImpl implements PaymentService {
             a.setPaymentStatus(PaymentStatus.REFUND_DUE);
             events.publishEvent(new AdminAlertEvent(a.getId(), "REFUND_DUE"));
         } else {
+            a.setPaymentMethod(PaymentMethod.ONLINE_CARD);   // a pay-at-salon booking that was paid online afterwards
             a.setPaymentStatus(PaymentStatus.PAID);
             events.publishEvent(new AdminAlertEvent(a.getId(), "PAYMENT_RECEIVED"));
         }

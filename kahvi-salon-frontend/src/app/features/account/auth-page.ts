@@ -7,12 +7,13 @@ import { problemMessage } from '../../core/util/errors';
 import { phoneValidator } from '../../core/util/validators';
 import { Alert } from '../../shared/components/alert';
 import { FieldError } from '../../shared/components/field-error';
+import { GoogleButton } from '../../shared/components/google-button';
 import { PageHero } from '../../shared/components/page-hero';
 
 /** Customer login / sign-up. Customer accounts can only see their own bookings; they never reach the merchant portal. */
 @Component({
   selector: 'app-auth-page',
-  imports: [ReactiveFormsModule, RouterLink, PageHero, Alert, FieldError],
+  imports: [ReactiveFormsModule, RouterLink, PageHero, Alert, FieldError, GoogleButton],
   template: `
     <app-page-hero [eyebrow]="register ? 'Join our community' : 'Welcome back'" [title]="register ? 'Create your account' : 'Log in'"
       [subtitle]="register ? 'Join our community for faster booking and all your appointments in one place.' : 'Log in to see your appointments and book faster.'" />
@@ -20,6 +21,7 @@ import { PageHero } from '../../shared/components/page-hero';
       <div class="container" style="max-width:480px">
         <div class="card" style="padding:2rem">
           <app-alert [message]="error()" />
+          <app-google-button (credential)="google($event)" />
           <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
             @if (register) {
               <div class="field">
@@ -72,6 +74,20 @@ export class AuthPage {
     password: ['', this.register ? [Validators.required, Validators.minLength(8), Validators.maxLength(72)] : [Validators.required]],
   });
 
+  protected google(credential: string): void {
+    this.error.set(null);
+    this.loading.set(true);
+    this.auth.loginWithGoogle(credential).subscribe({
+      next: () => { this.loading.set(false); this.done(); },
+      error: (e: unknown) => { this.loading.set(false); this.error.set(problemMessage(e, 'Google sign-in failed. Please try again or use your email.')); },
+    });
+  }
+
+  private done(): void {
+    const ret = this.route.snapshot.queryParamMap.get('returnUrl');
+    void this.router.navigateByUrl(ret && ret.startsWith('/') && !ret.startsWith('//') ? ret : '/account');
+  }
+
   protected submit(): void {
     this.error.set(null);
     if (this.form.invalid) { this.form.markAllAsTouched(); return; }
@@ -88,8 +104,7 @@ export class AuthPage {
           this.error.set('Salon staff sign in on the merchant portal.');
           return;
         }
-        const ret = this.route.snapshot.queryParamMap.get('returnUrl');
-        void this.router.navigateByUrl(ret && ret.startsWith('/') && !ret.startsWith('//') ? ret : '/account');
+        this.done();
       },
       error: (e: unknown) => { this.loading.set(false); this.error.set(problemMessage(e, this.register ? 'Could not create your account.' : 'Could not log in.')); },
     });

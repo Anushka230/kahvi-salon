@@ -32,7 +32,17 @@
           <p><button class="btn btn--primary" type="button" [disabled]="paying()" (click)="payNow()">
             @if (paying()) { <span class="spinner spinner--inline"></span> } Pay now by card
           </button></p>
-          <p class="muted" style="font-size:.85rem">You will be taken to Stripe's secure payment page. We never see or store your card details.</p>
+          <p class="muted" style="font-size:.85rem">You will pay on the payment provider's secure page or popup. We never see or store your card details.</p>
+        }
+
+        @if (canPayOnline(a)) {
+          <div class="card" style="padding:1.2rem 1.4rem;margin:1rem 0">
+            <strong>Prefer to pay now?</strong>
+            <p class="muted" style="margin:.3rem 0 .8rem">Pay for this appointment online by card, or simply pay at the salon.</p>
+            <button class="btn btn--primary" type="button" [disabled]="paying()" (click)="payNow()">
+              @if (paying()) { <span class="spinner spinner--inline"></span> } Pay online now
+            </button>
+          </div>
         }
 
         @if (a.status !== 'CANCELLED') {

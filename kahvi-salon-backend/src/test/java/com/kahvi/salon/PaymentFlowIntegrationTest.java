@@ -99,9 +99,18 @@ class PaymentFlowIntegrationTest extends AbstractIntegrationTest {
         JsonNode a = body(book(pricedService, "6305550201", 0, null));
         assertThat(a.get("paymentMethod").asText()).isEqualTo("PAY_AT_SALON");
         assertThat(a.get("paymentStatus").asText()).isEqualTo("UNPAID");
-        // a customer cannot start an online checkout for a pay-at-salon booking
-        mvc.perform(post("/api/appointments/" + a.get("referenceNumber").asText() + "/checkout").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"phone\":\"6305550201\"}")).andExpect(status().isUnprocessableEntity());
+        // after booking, the customer may still choose to pay online (needs the booking phone); nothing is charged before that
+        String ref = a.get("referenceNumber").asText();
+        mvc.perform(post("/api/appointments/" + ref + "/checkout").contentType(MediaType.APPLICATION_JSON).content("{\"phone\":\"6305559999\"}"))
+                .andExpect(status().isNotFound());
+        String url = body(mvc.perform(post("/api/appointments/" + ref + "/checkout").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"phone\":\"6305550201\"}")).andExpect(status().isOk()).andReturn()).get("url").asText();
+        String session = url.substring(url.indexOf("session=") + 8);
+        mvc.perform(post("/api/payments/mock/complete").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"reference\":\"" + ref + "\",\"session\":\"" + session + "\"}")).andExpect(status().isOk());
+        JsonNode paid = adminAppointment(ref);
+        assertThat(paid.get("paymentStatus").asText()).isEqualTo("PAID");
+        assertThat(paid.get("paymentMethod").asText()).isEqualTo("ONLINE_CARD");
     }
 
     @Test

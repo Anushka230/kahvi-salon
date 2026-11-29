@@ -126,7 +126,7 @@ export interface BookingSettings {
 export interface ContactSettings { name: string; address: string; phone: string; email: string; }
 export interface ChatSuggestion { label: string; link: string; }
 export interface ChatReply { reply: string; suggestions: ChatSuggestion[]; ai: boolean; }
-export interface PublicSettings { contact: ContactSettings; booking: BookingSettings; hoursVerified: boolean; timezone: string; paymentsProvider: PaymentsProvider; }
+export interface PublicSettings { contact: ContactSettings; booking: BookingSettings; hoursVerified: boolean; timezone: string; paymentsProvider: PaymentsProvider; googleClientId?: string; }
 export interface SmsSettings { enabled: boolean; reminderHours: number; provider?: string; }
 export interface GalleryPhoto { id: string; category: GalleryCategory; title: string | null; imageUrl: string; sortOrder: number; }
 export interface ContactRequest { name: string; email: string; phone: string | null; message: string; }

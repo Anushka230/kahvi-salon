@@ -23,8 +23,10 @@ public class AuthServiceImpl implements AuthService {
     private final UserRepository users;
     private final PasswordEncoder encoder;
     private final JwtService jwt;
+    private final com.kahvi.salon.security.GoogleTokenVerifier google;
 
-    public AuthServiceImpl(UserRepository users, PasswordEncoder encoder, JwtService jwt) {
+    public AuthServiceImpl(UserRepository users, PasswordEncoder encoder, JwtService jwt, com.kahvi.salon.security.GoogleTokenVerifier google) {
+        this.google = google;
         this.users = users;
         this.encoder = encoder;
         this.jwt = jwt;
@@ -61,6 +63,26 @@ public class AuthServiceImpl implements AuthService {
         u.setPasswordHash(encoder.encode(r.password()));
         u.setRole(Role.CUSTOMER);
         users.save(u);
+        JwtService.Issued issued = jwt.issue(u);
+        return new AuthResponse(issued.token(), issued.expiresAt(), toResponse(u));
+    }
+
+    /** Google sign-in is for customers only: an email that belongs to a salon (ADMIN/STAFF) account can never be taken over this way. */
+    @Override @Transactional
+    public AuthResponse loginWithGoogle(String credential) {
+        var identity = google.verify(credential).orElseThrow(() -> new BadCredentialsException("Google sign-in failed"));
+        String email = identity.email().trim().toLowerCase();
+        User u = users.findByEmailIgnoreCase(email).orElse(null);
+        if (u == null) {
+            u = new User();
+            u.setEmail(email);
+            u.setFullName(identity.name() == null || identity.name().isBlank() ? email.substring(0, email.indexOf('@')) : identity.name().trim());
+            u.setPasswordHash(encoder.encode(java.util.UUID.randomUUID().toString()));   // unusable: this account signs in with Google
+            u.setRole(Role.CUSTOMER);
+            users.save(u);
+        } else if (u.getRole() != Role.CUSTOMER || !u.isEnabled()) {
+            throw new BadCredentialsException("Google sign-in failed");
+        }
         JwtService.Issued issued = jwt.issue(u);
         return new AuthResponse(issued.token(), issued.expiresAt(), toResponse(u));
     }

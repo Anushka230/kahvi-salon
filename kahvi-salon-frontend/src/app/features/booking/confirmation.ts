@@ -4,6 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { AppointmentView } from '../../core/models/api.models';
 import { PublicApi } from '../../core/services/public-api.service';
+import { SalonStore } from '../../core/services/salon-store.service';
 import { RazorpayLauncher } from '../../core/services/razorpay.service';
 import { Redirector } from '../../core/services/redirect.service';
 import { problemMessage } from '../../core/util/errors';
@@ -21,6 +22,7 @@ export class Confirmation {
   private readonly api = inject(PublicApi);
   private readonly redirect = inject(Redirector);
   private readonly razorpay = inject(RazorpayLauncher);
+  private readonly store = inject(SalonStore);
 
   protected readonly appointment = signal<AppointmentView | null>(null);
   protected readonly checking = signal(false);
@@ -32,6 +34,7 @@ export class Confirmation {
   private readonly phone: string | null;
 
   constructor() {
+    this.store.load();
     const fromNav = inject(Router).getCurrentNavigation()?.extras.state?.['appointment'] as AppointmentView | undefined;
     const q = inject(ActivatedRoute).snapshot.queryParamMap;
     const ref = q.get('ref');
@@ -76,6 +79,13 @@ export class Confirmation {
   }
 
   protected firstName(): string { return (this.appointment()?.customerName ?? '').split(' ')[0]; }
+
+  /** A pay-at-salon booking can still be paid online right after booking (when a gateway is connected and the service has a price). */
+  protected canPayOnline(a: AppointmentView): boolean {
+    const provider = this.store.settings()?.paymentsProvider ?? 'NONE';
+    return provider !== 'NONE' && a.paymentMethod === 'PAY_AT_SALON' && a.paymentStatus === 'UNPAID'
+      && (a.status === 'PENDING' || a.status === 'CONFIRMED') && !!a.estimatedPrice && a.estimatedPrice > 0 && !!this.phone;
+  }
 
   protected needsPayment(a: AppointmentView): boolean {
     return a.paymentMethod === 'ONLINE_CARD' && a.paymentStatus === 'UNPAID' && (a.status === 'PENDING' || a.status === 'CONFIRMED');

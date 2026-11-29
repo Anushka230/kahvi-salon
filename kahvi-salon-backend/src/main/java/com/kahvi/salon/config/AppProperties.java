@@ -24,6 +24,10 @@ public final class AppProperties {
     @ConfigurationProperties(prefix = "stripe")
     public record Stripe(String secretKey, String webhookSecret) { }
 
+    /** Public OAuth client id for "Continue with Google" (not a secret). Empty = the Google button is hidden. */
+    @ConfigurationProperties(prefix = "google")
+    public record Google(String clientId) { }
+
     @ConfigurationProperties(prefix = "razorpay")
     public record Razorpay(String keyId, String keySecret, String webhookSecret) {
         public boolean configured() { return keyId != null && !keyId.isBlank() && keySecret != null && !keySecret.isBlank(); }

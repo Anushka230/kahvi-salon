@@ -175,8 +175,17 @@
     </section>
 
     <section class="panel">
-      <h2>Specialists</h2>
+      <h2>Specialists &amp; earnings</h2>
       @if (o.staff.length) {
+        <div class="bars" style="margin-bottom:1rem">
+          @for (s of o.staff; track s.name) {
+            <div class="bars__row" style="grid-template-columns:130px 1fr 80px">
+              <span class="bars__label" style="white-space:normal">{{ s.name }}</span>
+              <span class="bars__track"><span class="bars__fill" [style.width.%]="pct(s.revenue, staffRevenues())"></span></span>
+              <span class="bars__val">{{ money(s.revenue) }}</span>
+            </div>
+          }
+        </div>
         <div class="table-wrap"><table class="data">
           <thead><tr><th>Specialist</th><th>Bookings</th><th>Completed</th><th>Cancelled</th><th>Revenue</th></tr></thead>
           <tbody>@for (s of o.staff; track s.name) { <tr><td>{{ s.name }}</td><td>{{ s.bookings }}</td><td>{{ s.completed }}</td><td>{{ s.cancelled }}</td><td>{{ money(s.revenue) }}</td></tr> }</tbody>

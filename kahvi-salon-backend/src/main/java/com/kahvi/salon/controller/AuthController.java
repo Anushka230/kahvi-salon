@@ -49,6 +49,12 @@ public class AuthController {
         return auth.registerCustomer(request);
     }
 
+    @PostMapping("/google")
+    @Operation(summary = "Customer sign-in / sign-up with a Google ID token")
+    public AuthResponse google(@Valid @RequestBody GoogleLoginRequest request) {
+        return auth.loginWithGoogle(request.credential());
+    }
+
     @GetMapping("/me")
     @Operation(summary = "Current user")
     public UserResponse me(Authentication authentication) {

@@ -31,12 +31,14 @@ public class AnalyticsServiceImpl implements AnalyticsService {
     private static final int MAX_DAYS = 366;
 
     private final AppointmentRepository appointments;
+    private final com.kahvi.salon.repository.StaffRepository staffRepo;
     private final PaymentRepository payments;
     private final SalonProperties props;
     private final Clock clock;
 
-    public AnalyticsServiceImpl(AppointmentRepository appointments, PaymentRepository payments, SalonProperties props, Clock clock) {
+    public AnalyticsServiceImpl(AppointmentRepository appointments, com.kahvi.salon.repository.StaffRepository staffRepo, PaymentRepository payments, SalonProperties props, Clock clock) {
         this.appointments = appointments;
+        this.staffRepo = staffRepo;
         this.payments = payments;
         this.props = props;
         this.clock = clock;
@@ -157,6 +159,7 @@ public class AnalyticsServiceImpl implements AnalyticsService {
     private List<StaffStat> staffStats(List<Appointment> all, Map<UUID, List<Payment>> pay) {
         Map<String, long[]> counts = new LinkedHashMap<>();
         Map<String, BigDecimal> rev = new HashMap<>();
+        staffRepo.findAll().stream().filter(com.kahvi.salon.entity.Staff::isActive).forEach(st -> counts.put(st.getFullName(), new long[3]));   // every active specialist is listed, even with no bookings yet
         for (Appointment a : all) {
             long[] c = counts.computeIfAbsent(a.getStaff().getFullName(), k -> new long[3]);
             if (counts(a)) c[0]++;

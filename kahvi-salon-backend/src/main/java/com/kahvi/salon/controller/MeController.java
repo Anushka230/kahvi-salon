@@ -31,6 +31,19 @@ public class MeController {
         this.mapper = mapper;
     }
 
+    public record PhoneBody(@jakarta.validation.constraints.NotBlank @com.kahvi.salon.validation.ValidPhone String phone) { }
+
+    /** Lets an account (e.g. a Google sign-up) add the mobile number used on its bookings. */
+    @org.springframework.web.bind.annotation.PutMapping("/phone")
+    @Transactional
+    @Operation(summary = "Set my mobile number")
+    public com.kahvi.salon.dto.UserResponse setPhone(Authentication auth, @jakarta.validation.Valid @org.springframework.web.bind.annotation.RequestBody PhoneBody body) {
+        User u = users.findByEmailIgnoreCase(auth.getName()).orElseThrow(() -> new BadCredentialsException("Unknown user"));
+        u.setPhone(com.kahvi.salon.validation.PhoneNumbers.normalize(body.phone()));
+        users.save(u);
+        return new com.kahvi.salon.dto.UserResponse(u.getId(), u.getEmail(), u.getFullName(), u.getRole(), u.getPhone());
+    }
+
     /** Bookings made with the same email AND phone number as this account (no one can see bookings by email alone). */
     @GetMapping("/appointments")
     @Transactional(readOnly = true)

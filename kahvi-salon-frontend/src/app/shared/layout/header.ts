@@ -17,7 +17,7 @@ import { SalonStore } from '../../core/services/salon-store.service';
       <a class="nav__link" routerLink="/team" routerLinkActive="active">Our Team</a>
       <a class="nav__link" routerLink="/contact" routerLinkActive="active">Contact</a>
       @if (auth.isCustomer()) {
-        <a class="nav__link" routerLink="/account" routerLinkActive="active">My Account</a>
+        <a class="nav__link" routerLink="/account" routerLinkActive="active">Dashboard</a>
         <button class="nav__link nav__btn" type="button" (click)="logout()">Log out</button>
       } @else {
         <a class="nav__link" routerLink="/login" routerLinkActive="active">Login</a>

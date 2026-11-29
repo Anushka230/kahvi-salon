@@ -113,6 +113,7 @@ export class AdminDashboard {
 
   protected value(x: { revenue: number; bookings: number }): number { return this.hourMetric() === 'revenue' ? x.revenue : x.bookings; }
   protected pct(v: number, all: number[]): number { const m = Math.max(0, ...all); return m > 0 ? Math.max(2, Math.round((v / m) * 100)) : 0; }
+  protected staffRevenues(): number[] { return (this.overview()?.staff ?? []).map((s) => s.revenue); }
   protected hourValues(): number[] { return this.hours().map((h) => this.value(h)); }
   protected weekdayValues(): number[] { return (this.overview()?.byWeekday ?? []).map((w) => this.value(w)); }
   protected dayValues(): number[] { return (this.overview()?.byDay ?? []).map((d) => this.value(d)); }

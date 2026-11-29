@@ -33,10 +33,13 @@ public class SettingsServiceImpl implements SettingsService {
     private final SalonProperties props;
     private final SmsService sms;
     private final PaymentGateway gateway;
+    private final String googleClientId;
     private final Clock clock;
 
     public SettingsServiceImpl(SalonSettingRepository settings, BusinessHoursRepository hours, HolidayRepository holidays,
-                               SalonProperties props, SmsService sms, PaymentGateway gateway, Clock clock) {
+                               SalonProperties props, SmsService sms, PaymentGateway gateway, Clock clock,
+                               com.kahvi.salon.config.AppProperties.Google google) {
+        this.googleClientId = google.clientId() == null ? "" : google.clientId().trim();
         this.gateway = gateway;
         this.settings = settings;
         this.hours = hours;
@@ -132,7 +135,7 @@ public class SettingsServiceImpl implements SettingsService {
     @Override
     public PublicSettingsResponse getPublic() {
         return new PublicSettingsResponse(getContact(), getBookingSettings(),
-                Boolean.parseBoolean(get("hours.verified", "false")), props.timezone().getId(), gateway.providerName());
+                Boolean.parseBoolean(get("hours.verified", "false")), props.timezone().getId(), gateway.providerName(), googleClientId);
     }
 
     // ---- business hours

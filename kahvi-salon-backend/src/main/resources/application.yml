@@ -81,3 +81,7 @@ razorpay:
   key-id: ${RAZORPAY_KEY_ID:}
   key-secret: ${RAZORPAY_KEY_SECRET:}
   webhook-secret: ${RAZORPAY_WEBHOOK_SECRET:}
+
+# Google Sign-In (public OAuth client id, not a secret). Empty => the "Continue with Google" button is hidden.
+google:
+  client-id: ${GOOGLE_CLIENT_ID:}

@@ -39,7 +39,7 @@ class AuthServiceImplTest {
     @BeforeEach
     void setUp() {
         JwtService jwt = new JwtService(new AppProperties.Jwt("unit-test-secret-unit-test-secret-0123456789", 60), new MockEnvironment(), Clock.systemUTC());
-        auth = new AuthServiceImpl(users, encoder, jwt);
+        auth = new AuthServiceImpl(users, encoder, jwt, org.mockito.Mockito.mock(com.kahvi.salon.security.GoogleTokenVerifier.class));
         admin = new User();
         admin.setEmail("owner@kahvi.test");
         admin.setFullName("Owner");
