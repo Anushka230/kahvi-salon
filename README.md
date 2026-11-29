@@ -224,3 +224,7 @@ Daily development update.
 ## Service catalog (beauty salon)
 
 The menu is a **beauty salon** catalog (Facial, Hair, Nails, Massage, Makeup, Threading, Waxing — 21 services) taken from the reference project <https://github.com/kavyanerella65/beauty-parlour-appointment-system> (MIT; see `THIRD_PARTY_NOTICES.md`), loaded by migration `V7__beauty_salon_catalog.sql`. Prices are intentionally empty (the reference used rupees) so the site shows "Contact salon for pricing" until the owner sets prices in **Admin → Services**. Replace the sample photos in `public/images` with the salon's own before a commercial launch.
+
+## Chat assistant
+
+A floating chat widget on the customer site calls `POST /api/chat` (rate-limited, no login). Answers come only from the salon's own data (services, durations, contact, hours status) and never invent prices or hours. Optional: set `ANTHROPIC_API_KEY` (and `AI_MODEL`) on the backend so Claude phrases the answers from that same data; without a key a built-in keyword assistant answers. The home page stats band shows real counts (services, categories, specialists), not marketing numbers.

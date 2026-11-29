@@ -49,6 +49,10 @@ app:
     enabled: true
   cron:
     secret: ${CRON_SECRET:}
+  # Optional: set ANTHROPIC_API_KEY so the chat assistant phrases answers with Claude (still limited to salon data).
+  ai:
+    api-key: ${ANTHROPIC_API_KEY:}
+    model: ${AI_MODEL:claude-haiku-5-5}
   payments:
     app-base-url: ${APP_BASE_URL:http://localhost:4200}
     mock-enabled: ${PAYMENTS_MOCK:false}

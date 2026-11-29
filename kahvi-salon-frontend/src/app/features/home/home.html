@@ -38,15 +38,23 @@
       <span class="eyebrow">Why Kahvi</span>
       <h2>Why Choose Us</h2>
     </div>
-    <div class="grid grid--4">
+    <div class="grid grid--3">
       @for (f of features; track f.title) {
-        <div class="feature">
+        <div class="feature feature--card">
           <div class="feature__icon" aria-hidden="true">{{ f.icon }}</div>
           <h3>{{ f.title }}</h3>
           <p>{{ f.text }}</p>
         </div>
       }
     </div>
+  </div>
+</section>
+
+<section class="stats" aria-label="Kahvi at a glance">
+  <div class="container stats__grid">
+    @for (s of stats(); track s.label) {
+      <div class="stats__item"><strong>{{ s.value }}</strong><span>{{ s.label }}</span></div>
+    }
   </div>
 </section>
 

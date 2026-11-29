@@ -122,6 +122,8 @@ export interface BookingSettings {
   cancellationPolicyText: string;
 }
 export interface ContactSettings { name: string; address: string; phone: string; email: string; }
+export interface ChatSuggestion { label: string; link: string; }
+export interface ChatReply { reply: string; suggestions: ChatSuggestion[]; ai: boolean; }
 export interface PublicSettings { contact: ContactSettings; booking: BookingSettings; hoursVerified: boolean; timezone: string; paymentsProvider: PaymentsProvider; }
 export interface SmsSettings { enabled: boolean; reminderHours: number; provider?: string; }
 export interface GalleryPhoto { id: string; category: GalleryCategory; title: string | null; imageUrl: string; sortOrder: number; }

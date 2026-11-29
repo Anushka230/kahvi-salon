@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
 import {
-  Availability, AppointmentView, BookingRequest, BusinessHours, Category, ContactRequest, GalleryCategory, GalleryPhoto,
+  Availability, AppointmentView, BookingRequest, BusinessHours, Category, ChatReply, ContactRequest, GalleryCategory, GalleryPhoto,
   Holiday, PublicSettings, Review, ServiceItem, StaffMember,
 } from '../models/api.models';
 
@@ -58,4 +58,8 @@ export class PublicApi {
   }
 
   sendContact(req: ContactRequest): Observable<void> { return this.http.post<void>(this.base + '/contact', req); }
+
+  chat(message: string, history: { role: string; text: string }[]): Observable<ChatReply> {
+    return this.http.post<ChatReply>(this.base + '/chat', { message, history });
+  }
 }

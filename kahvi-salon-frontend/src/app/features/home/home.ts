@@ -19,14 +19,28 @@ export class Home {
   protected readonly services = loadable(this.api.services());
   protected readonly gallery = loadable(this.api.gallery());
   protected readonly reviews = loadable(this.api.reviews());
+  protected readonly staff = loadable(this.api.staff());
+
+  // Real counts from the database (never made-up marketing numbers).
+  protected readonly stats = computed(() => {
+    const sv = this.services();
+    const st = this.staff();
+    const out: { value: string; label: string }[] = [];
+    if (sv.status === 'ready' && sv.data.length) {
+      out.push({ value: String(sv.data.length), label: 'Services to choose from' });
+      out.push({ value: String(new Set(sv.data.map((x) => x.categoryName)).size), label: 'Beauty categories' });
+    }
+    if (st.status === 'ready' && st.data.length) out.push({ value: String(st.data.length), label: st.data.length === 1 ? 'Specialist' : 'Specialists' });
+    out.push({ value: '24/7', label: 'Online booking' });
+    return out;
+  });
 
   protected stars(n: number): string { return '★'.repeat(n) + '☆'.repeat(5 - n); }
 
   protected readonly features = [
-    { icon: '01', title: 'Personalized consultations', text: 'We listen first, then recommend a look that suits you, your routine and your style.' },
-    { icon: '02', title: 'A calm, welcoming space', text: 'A relaxed salon environment where you can unwind while you are cared for.' },
-    { icon: '03', title: 'Services for every need', text: 'From facials and hair to nails, massage, makeup, threading and waxing, all in one place.' },
-    { icon: '04', title: 'Booking made simple', text: 'Choose your service and specialist, pick a time that works, and get a confirmation by text.' },
+    { icon: '✨', title: 'Personalized Consultations', text: 'We listen first, then recommend a look that suits you, your routine and your style.' },
+    { icon: '💆', title: 'Dedicated Specialists', text: 'Our team is dedicated to crafting your perfect look, from facials and hair to nails, massage and makeup.' },
+    { icon: '⏳', title: 'Easy Online Booking', text: 'Choose your service and specialist, pick a time that works, and get a confirmation by text.' },
   ];
 
   // Clearly marked placeholders: replace with verified customer reviews (with permission) before launch.
