@@ -33,10 +33,9 @@ function loadGsi(): Promise<void> {
         </button>
         @if (notice) { <p class="muted" role="status" style="margin:.6rem 0 0;font-size:.85rem">Google sign-in isn't switched on yet. Please use your email below.</p> }
       }
-      <p class="muted" style="margin:.8rem 0 0;font-size:.85rem">or use your email below</p>
     </div>
   }`,
-  styles: [':host { display: block; } .google-wrap { margin-bottom: 1.2rem; text-align: center; } .google-wrap > div { display: flex; justify-content: center; } .google-fallback { display: inline-flex; align-items: center; gap: .6rem; padding: .6rem 1.4rem; border: 1px solid #dadce0; border-radius: 999px; background: #fff; font: inherit; font-weight: 500; cursor: pointer; } .google-fallback:hover { background: #f7f8f8; }'],
+  styles: [':host { display: block; } .google-wrap { text-align: center; } .google-wrap > div { display: flex; justify-content: center; } .google-fallback { width: 100%; display: inline-flex; justify-content: center; align-items: center; gap: .75rem; padding: .8rem 1rem; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 1px 2px rgba(0,0,0,.06); background: #fff; font: inherit; font-weight: 500; cursor: pointer; } .google-fallback:hover { background: #f7f8f8; }'],
 })
 export class GoogleButton {
   protected readonly store = inject(SalonStore);
@@ -55,7 +54,7 @@ export class GoogleButton {
       loadGsi().then(() => {
         const g = (window as unknown as { google: { accounts: { id: GoogleId } } }).google.accounts.id;
         g.initialize({ client_id: id, callback: (r) => this.credential.emit(r.credential) });
-        g.renderButton(el, { theme: 'outline', size: 'large', text: 'continue_with', shape: 'pill', width: 320 });
+        g.renderButton(el, { theme: 'outline', size: 'large', text: 'continue_with', shape: 'rectangular', width: 400 });
       }).catch(() => { /* the email form still works */ });
     });
   }

@@ -34,11 +34,18 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public AuthResponse login(LoginRequest r) {
-        User user = users.findByEmailIgnoreCase(r.email().trim()).orElse(null);
+        String id = r.email().trim();
+        User user = (id.contains("@") ? users.findByEmailIgnoreCase(id) : phoneLogin(id)).orElse(null);
         boolean ok = encoder.matches(r.password(), user == null ? DUMMY_HASH : user.getPasswordHash());
         if (user == null || !ok || !user.isEnabled()) throw new BadCredentialsException("Invalid credentials");
         JwtService.Issued issued = jwt.issue(user);
         return new AuthResponse(issued.token(), issued.expiresAt(), toResponse(user));
+    }
+
+    /** Customers may sign in with the mobile number they registered with. Staff/admin accounts always use email. */
+    private java.util.Optional<User> phoneLogin(String raw) {
+        String phone = PhoneNumbers.normalize(raw);
+        return phone == null ? java.util.Optional.empty() : users.findFirstByPhoneAndRole(phone, Role.CUSTOMER);
     }
 
     @Override @Transactional

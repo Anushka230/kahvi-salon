@@ -27,8 +27,9 @@ export class AuthService {
   readonly isAdmin = computed(() => this.isAuthenticated() && this.user()?.role === 'ADMIN');
   readonly isCustomer = computed(() => this.isAuthenticated() && this.user()?.role === 'CUSTOMER');
 
-  login(email: string, password: string): Observable<AuthResponse> {
-    return this.http.post<AuthResponse>(environment.apiUrl + '/auth/login', { email, password }).pipe(tap((res) => this.start(res)));
+  /** identifier = email, or (customers) mobile number. remember = keep the login after the browser is closed. */
+  login(identifier: string, password: string, remember = false): Observable<AuthResponse> {
+    return this.http.post<AuthResponse>(environment.apiUrl + '/auth/login', { email: identifier, password }).pipe(tap((res) => this.start(res, remember)));
   }
 
   /** Public customer sign-up (CUSTOMER role: can never reach the merchant dashboard). Signs the customer in. */
@@ -47,18 +48,21 @@ export class AuthService {
     if (!s) return;
     const next = { ...s, user };
     this.session.set(next);
-    try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+    try { (localStorage.getItem(STORAGE_KEY) ? localStorage : sessionStorage).setItem(STORAGE_KEY, JSON.stringify(next)); } catch { /* ignore */ }
   }
 
-  private start(res: AuthResponse): void {
+  private start(res: AuthResponse, remember = false): void {
     const s: Session = { token: res.token, expiresAt: res.expiresAt, user: res.user };
     this.session.set(s);
-    try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch { /* storage unavailable */ }
+    try {
+      (remember ? localStorage : sessionStorage).setItem(STORAGE_KEY, JSON.stringify(s));
+      (remember ? sessionStorage : localStorage).removeItem(STORAGE_KEY);
+    } catch { /* storage unavailable */ }
   }
 
   logout(): void {
     this.session.set(null);
-    try { sessionStorage.removeItem(STORAGE_KEY); } catch { /* ignore */ }
+    try { sessionStorage.removeItem(STORAGE_KEY); localStorage.removeItem(STORAGE_KEY); } catch { /* ignore */ }
   }
 
   private isExpired(s: Session): boolean {
@@ -67,7 +71,7 @@ export class AuthService {
 
   private restore(): Session | null {
     try {
-      const raw = sessionStorage.getItem(STORAGE_KEY);
+      const raw = sessionStorage.getItem(STORAGE_KEY) ?? localStorage.getItem(STORAGE_KEY);
       if (!raw) return null;
       const s = JSON.parse(raw) as Session;
       return s && s.token && !this.isExpired(s) ? s : null;

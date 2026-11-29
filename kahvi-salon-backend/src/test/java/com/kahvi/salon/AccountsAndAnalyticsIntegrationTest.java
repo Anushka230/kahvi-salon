@@ -82,6 +82,9 @@ class AccountsAndAnalyticsIntegrationTest extends AbstractIntegrationTest {
         mvc.perform(get("/api/me/appointments")).andExpect(status().isUnauthorized());
         JsonNode login = body(mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"email\":\"casey@example.com\",\"password\":\"a-good-password\"}")).andExpect(status().isOk()).andReturn());
+        // customers can also sign in with their mobile number (any common format)
+        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content("{\"email\":\"(630) 555-0301\",\"password\":\"a-good-password\"}")).andExpect(status().isOk());
+        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content("{\"email\":\"6305550301\",\"password\":\"wrong-password\"}")).andExpect(status().isUnauthorized());
         String customer = "Bearer " + login.get("token").asText();
         JsonNode mine = body(mvc.perform(get("/api/me/appointments").header("Authorization", customer)).andExpect(status().isOk()).andReturn());
         assertThat(mine).hasSize(1);

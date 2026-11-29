@@ -9,4 +9,4 @@ import java.time.*;
 import java.util.List;
 import java.util.UUID;
 
-public record LoginRequest(@NotBlank @Email String email, @NotBlank String password) { }
+public record LoginRequest(/** email OR (customers only) mobile number. */ @NotBlank @jakarta.validation.constraints.Size(max = 255) String email, @NotBlank String password) { }

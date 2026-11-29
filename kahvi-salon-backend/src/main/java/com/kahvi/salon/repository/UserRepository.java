@@ -9,5 +9,6 @@ import java.util.*;
 public interface UserRepository extends JpaRepository<User, UUID> {
 
     Optional<User> findByEmailIgnoreCase(String email);
+    Optional<User> findFirstByPhoneAndRole(String phone, com.kahvi.salon.entity.Role role);
     boolean existsByEmailIgnoreCase(String email);
 }
