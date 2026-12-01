@@ -7,11 +7,13 @@ import { downloadCsv } from '../../../core/util/export';
 import { formatPrice, isPlaceholderName } from '../../../core/util/format';
 import { PayRow, PaymentsTable } from './payments-table';
 
+/** The POS status words in dashboard terms. */
+const mapStatus = (s: string): string => ({ Close: 'COMPLETED', Cancel: 'CANCELLED', Open: 'CONFIRMED', Progress: 'PENDING' } as Record<string, string>)[s] ?? s.toUpperCase();
+
 type Tab = 'payments' | 'services' | 'staff' | 'customers' | 'methods';
 
 /**
- * Detailed reports for the selected period. The Excel (POS) sheet rows are part of these tables, not a separate section:
- * payments carry the sheet's columns, and stylists and services from the sheets appear alongside the live ones.
+ * Detailed reports for the selected period. The Excel (POS) rows are part of these tables, not a separate section.
  */
 @Component({
   selector: 'app-dashboard-reports',
@@ -26,23 +28,23 @@ type Tab = 'payments' | 'services' | 'staff' | 'customers' | 'methods';
 
       @switch (tab()) {
         @case ('payments') {
-          <p class="muted rep-note">Includes the rows from the Excel sheets (start/end time, phone, status, walk-in, pay type, tip, invoice, booked on). Sheet rows with no payment date are listed but not counted in revenue.</p>
+          <p class="muted rep-note">Rows marked "Imported by POS" come from the Excel files. Rows with no payment date are listed but not counted in revenue.</p>
           <app-payments-table [payments]="payRows()" />
         }
 
         @case ('services') {
-          <div class="rep-head"><span class="muted">Services from bookings and from the Excel sheets. Services with no recorded sales are marked.</span><button class="btn btn--dark btn--sm" type="button" (click)="exportServices()">Export CSV</button></div>
+          <div class="rep-head"><span class="muted">Services with no recorded sales are marked.</span><button class="btn btn--dark btn--sm" type="button" (click)="exportServices()">Export CSV</button></div>
           <div class="table-wrap"><table class="data">
-            <thead><tr><th>Service</th><th>Category</th><th class="num">Bookings</th><th class="num">Sheet lines</th><th class="num">Revenue</th></tr></thead>
-            <tbody>@for (s of serviceRows(); track s.name) { <tr><td>{{ s.name }}</td><td>{{ s.category }}</td><td class="num">{{ s.bookings }}</td><td class="num">{{ s.sheet }}</td><td class="num">@if (s.revenue > 0) { {{ money(s.revenue) }} } @else { <span class="badge badge--zero">No sales recorded</span> }</td></tr> } @empty { <tr><td colspan="5" class="center muted">No bookings in this period.</td></tr> }</tbody>
+            <thead><tr><th>Service</th><th>Category</th><th class="num">Bookings</th><th class="num">Revenue</th></tr></thead>
+            <tbody>@for (s of serviceRows(); track s.name) { <tr><td>{{ s.name }}</td><td>{{ s.category }}</td><td class="num">{{ s.bookings }}</td><td class="num">@if (s.revenue > 0) { {{ money(s.revenue) }} } @else { <span class="badge badge--zero">No sales recorded</span> }</td></tr> } @empty { <tr><td colspan="4" class="center muted">No bookings in this period.</td></tr> }</tbody>
           </table></div>
         }
 
         @case ('staff') {
-          <div class="rep-head"><span class="muted">Stylists from bookings and from the Excel sheets. "Sheet lines" counts the service lines in the sheets credited to the stylist.</span><button class="btn btn--dark btn--sm" type="button" (click)="exportStaff()">Export CSV</button></div>
+          <div class="rep-head"><span class="muted">Actual bookings and revenue per stylist. Stylists with no recorded sales are marked.</span><button class="btn btn--dark btn--sm" type="button" (click)="exportStaff()">Export CSV</button></div>
           <div class="table-wrap"><table class="data">
-            <thead><tr><th>Stylist</th><th class="num">Bookings</th><th class="num">Completed</th><th class="num">Cancelled</th><th class="num">Sheet lines</th><th class="num">Revenue</th></tr></thead>
-            <tbody>@for (s of staffRows(); track s.name) { <tr><td>{{ s.name }}</td><td class="num">{{ s.bookings }}</td><td class="num">{{ s.completed }}</td><td class="num">{{ s.cancelled }}</td><td class="num">{{ s.sheet }}</td><td class="num">@if (s.revenue > 0) { {{ money(s.revenue) }} } @else { <span class="badge badge--zero">No sales recorded</span> }</td></tr> } @empty { <tr><td colspan="6" class="center muted">No stylist activity in this period.</td></tr> }</tbody>
+            <thead><tr><th>Stylist</th><th class="num">Bookings</th><th class="num">Completed</th><th class="num">Cancelled</th><th class="num">Revenue</th></tr></thead>
+            <tbody>@for (s of staffRows(); track s.name) { <tr><td>{{ s.name }}</td><td class="num">{{ s.bookings }}</td><td class="num">{{ s.completed }}</td><td class="num">{{ s.cancelled }}</td><td class="num">@if (s.revenue > 0) { {{ money(s.revenue) }} } @else { <span class="badge badge--zero">No sales recorded</span> }</td></tr> } @empty { <tr><td colspan="5" class="center muted">No stylist activity in this period.</td></tr> }</tbody>
           </table></div>
         }
 
@@ -56,7 +58,7 @@ type Tab = 'payments' | 'services' | 'staff' | 'customers' | 'methods';
         }
 
         @case ('methods') {
-          <div class="rep-head"><span class="muted">How customers paid in this period (including the pay types in the Excel sheets).</span><button class="btn btn--dark btn--sm" type="button" (click)="exportMethods()">Export CSV</button></div>
+          <div class="rep-head"><span class="muted">How customers paid in this period .</span><button class="btn btn--dark btn--sm" type="button" (click)="exportMethods()">Export CSV</button></div>
           <div class="table-wrap"><table class="data">
             <thead><tr><th>Method</th><th class="num">Payments</th><th class="num">Amount</th></tr></thead>
             <tbody>@for (m of overview().paymentMethods; track m.method) { <tr><td>{{ m.method }}</td><td class="num">{{ m.payments }}</td><td class="num">{{ money(m.amount) }}</td></tr> } @empty { <tr><td colspan="3" class="center muted">No payments recorded in this period.</td></tr> }</tbody>
@@ -117,7 +119,7 @@ export class DashboardReports {
       return {
         ...p, phone: ls.find((l) => l.phone)?.phone ?? p.phone,
         startTime: times('startTime')[0] ?? null, endTime: times('endTime').slice(-1)[0] ?? null,
-        walkin: ls.every((l) => l.walkin), status: ls[0].status, tip: Math.max(0, ...ls.map((l) => l.tipAmount ?? 0)) || null,
+        walkin: ls.every((l) => l.walkin), status: mapStatus(ls[0].status), tip: Math.max(0, ...ls.map((l) => l.tipAmount ?? 0)) || null,
         bookedOn: ls.map((l) => l.createdAt).filter((t): t is string => !!t).sort()[0] ?? null,
         method: ls[0].payType ?? p.method, counted: true,
       };
@@ -140,32 +142,39 @@ export class DashboardReports {
         method: f.payType ?? '-', amount: Math.max(0, ...ls.map((l) => l.payAmount ?? 0)),
         startTime: ls.map((l) => l.startTime).filter((t): t is string => !!t).sort()[0] ?? null,
         endTime: ls.map((l) => l.endTime).filter((t): t is string => !!t).sort().slice(-1)[0] ?? null,
-        walkin: ls.every((l) => l.walkin), status: f.status, tip: Math.max(0, ...ls.map((l) => l.tipAmount ?? 0)) || null,
+        walkin: ls.every((l) => l.walkin), status: mapStatus(f.status), tip: Math.max(0, ...ls.map((l) => l.tipAmount ?? 0)) || null,
         bookedOn: ls.map((l) => l.createdAt).filter((t): t is string => !!t).sort()[0] ?? null, counted: false,
       });
     }
     return rows;
   });
 
-  /** Stylists from bookings plus any stylist that only appears in the Excel sheets. */
+  /** Stylists from bookings plus any stylist that only appears in the Excel data (their lines count as bookings). */
   protected readonly staffRows = computed(() => {
-    const sheet = new Map<string, number>();
-    for (const l of this.lines()) if (!isPlaceholderName(l.stylistName)) sheet.set(l.stylistName!, (sheet.get(l.stylistName!) ?? 0) + 1);
-    const rows = this.overview().staff.filter((s) => !isPlaceholderName(s.name)).map((s) => ({ ...s, sheet: sheet.get(s.name) ?? 0 }));
-    for (const [name, n] of sheet) if (!rows.some((r) => r.name.toLowerCase() === name.toLowerCase())) rows.push({ name, bookings: 0, completed: 0, cancelled: 0, revenue: 0, sheet: n });
+    const rows = this.overview().staff.filter((s) => !isPlaceholderName(s.name)).map((s) => ({ ...s }));
+    const extra = new Map<string, { bookings: number; completed: number; cancelled: number }>();
+    for (const l of this.lines()) {
+      const n = l.stylistName;
+      if (isPlaceholderName(n) || rows.some((r) => r.name.toLowerCase() === n!.toLowerCase())) continue;
+      const e = extra.get(n!) ?? { bookings: 0, completed: 0, cancelled: 0 };
+      e.bookings++; if (l.status === 'Close') e.completed++; if (l.status === 'Cancel') e.cancelled++;
+      extra.set(n!, e);
+    }
+    for (const [name, e] of extra) rows.push({ name, ...e, revenue: 0 });
     return rows.sort((a, b) => b.revenue - a.revenue || b.bookings - a.bookings || a.name.localeCompare(b.name));
   });
 
+  /** Services from bookings plus any service that only appears in the Excel data. */
   protected readonly serviceRows = computed(() => {
-    const sheet = new Map<string, number>();
-    for (const l of this.lines()) sheet.set(l.serviceName, (sheet.get(l.serviceName) ?? 0) + 1);
-    const rows = this.overview().services.map((s) => ({ ...s, sheet: sheet.get(s.name) ?? 0 }));
-    for (const [name, n] of sheet) if (!rows.some((r) => r.name.toLowerCase() === name.toLowerCase())) rows.push({ name, category: 'Excel sheet', bookings: 0, revenue: 0, sheet: n });
-    return rows.sort((a, b) => b.bookings - a.bookings || b.sheet - a.sheet);
+    const rows = this.overview().services.map((s) => ({ ...s }));
+    const extra = new Map<string, number>();
+    for (const l of this.lines()) if (!rows.some((r) => r.name.toLowerCase() === l.serviceName.toLowerCase())) extra.set(l.serviceName, (extra.get(l.serviceName) ?? 0) + 1);
+    for (const [name, n] of extra) rows.push({ name, category: 'Imported by POS', bookings: n, revenue: 0 });
+    return rows.sort((a, b) => b.bookings - a.bookings || a.name.localeCompare(b.name));
   });
 
-  protected exportServices(): void { downloadCsv(`kahvi-services-${this.range()}.csv`, ['Service', 'Category', 'Bookings', 'Sheet lines', 'Revenue'], this.serviceRows().map((s) => [s.name, s.category, s.bookings, s.sheet, s.revenue.toFixed(2)])); }
-  protected exportStaff(): void { downloadCsv(`kahvi-stylists-${this.range()}.csv`, ['Stylist', 'Bookings', 'Completed', 'Cancelled', 'Sheet lines', 'Revenue'], this.staffRows().map((s) => [s.name, s.bookings, s.completed, s.cancelled, s.sheet, s.revenue.toFixed(2)])); }
+  protected exportServices(): void { downloadCsv(`kahvi-services-${this.range()}.csv`, ['Service', 'Category', 'Bookings', 'Revenue'], this.serviceRows().map((s) => [s.name, s.category, s.bookings, s.revenue.toFixed(2)])); }
+  protected exportStaff(): void { downloadCsv(`kahvi-stylists-${this.range()}.csv`, ['Stylist', 'Bookings', 'Completed', 'Cancelled', 'Revenue'], this.staffRows().map((s) => [s.name, s.bookings, s.completed, s.cancelled, s.revenue.toFixed(2)])); }
   protected exportCustomers(): void { downloadCsv(`kahvi-top-customers-${this.range()}.csv`, ['Customer', 'Phone', 'Email', 'Bookings', 'Spent'], this.overview().topCustomers.map((c) => [c.name, c.phone, c.email, c.bookings, c.spent.toFixed(2)])); }
   protected exportMethods(): void { downloadCsv(`kahvi-payment-methods-${this.range()}.csv`, ['Method', 'Payments', 'Amount'], this.overview().paymentMethods.map((m) => [m.method, m.payments, m.amount.toFixed(2)])); }
 }
