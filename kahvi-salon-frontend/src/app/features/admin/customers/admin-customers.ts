@@ -78,6 +78,11 @@ export class AdminCustomers {
     });
   }
 
+  protected shortId(id: string): string { return 'C-' + id.replace(/-/g, '').slice(0, 8).toUpperCase(); }
+  protected completed(d: CustomerDetail): number { return d.appointments.filter((a) => a.status === 'COMPLETED').length; }
+  /** Money actually collected from this customer's appointments (refunded/unpaid amounts are not counted). */
+  protected spent(d: CustomerDetail): number { return d.customer.totalSpent ?? d.appointments.reduce((a, x) => a + (x.amountPaid ?? 0), 0); }
+
   protected date(iso: string | null): string { return iso ? formatSalonDate(iso, { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/Chicago' }) : '—'; }
   protected when(iso: string): string { return formatSalonDateTime(iso); }
   protected money(v: number | null): string { return v === null || v === undefined ? '—' : formatPrice(v); }

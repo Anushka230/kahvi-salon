@@ -5,7 +5,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   AdminAppointment, AdminNotifySettings, AppointmentStatus, CustomerDetail, CustomerSummary, NotificationFeed, BookingSettings, BusinessHours, Category, ContactMessage, ContactSettings,
-  AnCalendarMonth, AnDailyReport, AnOverview, DashboardSummary, GalleryCategory, GalleryPhoto, Holiday, Page, Review, ServiceItem, SmsLog, SmsSettings, StaffMember, PosAppointmentRow, PosCallRow, PosCallSummary, PosCustomerDetail, PosCustomerRow, PosFilter, PosHourStat, PosMeta, PosPeriodStat, PosServiceLineRow, PosStylistStat, PosSummary,
+  AnCalendarMonth, AnDailyReport, AnOverview, DashboardSummary, GalleryCategory, GalleryPhoto, Holiday, Page, Review, ServiceItem, SmsLog, SmsSettings, StaffMember, PosAppointmentRow, PosCallRow, PosCallSummary, PosCustomerDetail, PosCustomerRow, PosFilter, PosHourStat, PosImportBatch, PosMeta, PosPeriodStat, PosServiceLineRow, PosStylistStat, PosSummary,
 } from '../models/api.models';
 
 export interface AppointmentFilter {
@@ -46,7 +46,8 @@ export class AdminApi {
   posCustomer(id: number): Observable<PosCustomerDetail> { return this.http.get<PosCustomerDetail>(this.base + '/pos/customers/' + id); }
   posCalls(f: PosFilter, q: string, page: number): Observable<Page<PosCallRow>> { return this.http.get<Page<PosCallRow>>(this.base + '/pos/calls', { params: this.posParams({ date: f.date, month: f.month }, { q, page, size: 15 }) }); }
   posCallSummary(f: PosFilter): Observable<PosCallSummary> { return this.http.get<PosCallSummary>(this.base + '/pos/calls/summary', { params: this.posParams({ date: f.date, month: f.month }) }); }
-  posServiceLines(f: PosFilter, page: number): Observable<Page<PosServiceLineRow>> { return this.http.get<Page<PosServiceLineRow>>(this.base + '/pos/service-lines', { params: this.posParams(f, { page, size: 15 }) }); }
+  posServiceLines(f: PosFilter, page: number, size = 15, q = ''): Observable<Page<PosServiceLineRow>> { return this.http.get<Page<PosServiceLineRow>>(this.base + '/pos/service-lines', { params: this.posParams(f, { page, size, q }) }); }
+  posImports(): Observable<PosImportBatch[]> { return this.http.get<PosImportBatch[]>(this.base + '/pos/imports'); }
 
   // appointments
   appointments(f: AppointmentFilter): Observable<Page<AdminAppointment>> {

@@ -153,7 +153,7 @@ export interface AuthResponse { token: string; expiresAt: string; user: AuthUser
 
 export interface Review { id: string; authorName: string; rating: number; text: string; source: string | null; published: boolean; createdAt: string; }
 
-export interface CustomerSummary { id: string; fullName: string; email: string; phone: string; smsConsent: boolean; appointmentCount: number; lastAppointmentAt: string | null; createdAt: string; }
+export interface CustomerSummary { id: string; fullName: string; email: string; phone: string; smsConsent: boolean; appointmentCount: number; lastAppointmentAt: string | null; createdAt: string; totalSpent: number; }
 export interface CustomerDetail { customer: CustomerSummary; notes: string | null; appointments: AdminAppointment[]; }
 export interface AdminNotification { id: string; type: string; message: string; appointmentId: string | null; referenceNumber: string | null; read: boolean; createdAt: string; }
 export interface NotificationFeed { unreadCount: number; items: AdminNotification[]; }
@@ -184,6 +184,7 @@ export interface StaffSummary { todayBookings: number; upcomingBookings: number;
 export interface StaffDay { date: string; total: number; completed: number; earnings: number; rows: AnDailyRow[]; }
 
 // ---- Imported POS history (admin /api/admin/pos/*). Phones arrive masked except in the single-customer detail.
+export interface PosImportBatch { id: number; source: string; fileName: string; rowsRead: number; rowsLoaded: number; rowsSkipped: number; notes: string | null; importedAt: string; }
 export interface PosStylist { id: number; name: string; }
 export interface PosMeta {
   firstAppointmentDate: string | null; lastAppointmentDate: string | null;

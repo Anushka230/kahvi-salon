@@ -48,6 +48,10 @@ public class AdminPosController {
     @GetMapping("/meta")
     public Meta meta() { return pos.meta(); }
 
+    @Operation(summary = "Excel import history: rows read, loaded and skipped per imported file")
+    @GetMapping("/imports")
+    public List<ImportBatch> imports() { return pos.imports(); }
+
     @Operation(summary = "Dashboard totals for the selected period")
     @GetMapping("/summary")
     public Summary summary(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
@@ -158,8 +162,9 @@ public class AdminPosController {
                                                      @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
                                                      @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
                                                      @RequestParam(required = false) Long stylistId,
+                                                     @RequestParam(required = false) String q,
                                                      @RequestParam(defaultValue = "0") int page,
                                                      @RequestParam(defaultValue = "20") int size) {
-        return pos.serviceLines(filter(date, month, from, to, stylistId, null, status), includeBlocked, page, size);
+        return pos.serviceLines(filter(date, month, from, to, stylistId, null, status), q, includeBlocked, page, size);
     }
 }

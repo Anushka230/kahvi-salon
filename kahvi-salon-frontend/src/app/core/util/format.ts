@@ -109,3 +109,9 @@ export function statusMessage(a: { status: string; cancelledBy?: string | null; 
     default: return '';
   }
 }
+
+/** Names that stand in for "nobody" ("Unassigned", "***", "Multiple stylists"…). They are never shown as a stylist in performance views. */
+export function isPlaceholderName(name: string | null | undefined): boolean {
+  const n = (name ?? '').trim();
+  return !n || /^[\W_]*$/.test(n) || /^(unassigned|unknown|any|any available specialist|n\/?a|none|not assigned|multiple stylists|walk-?in|break|lunch)\b/i.test(n);
+}

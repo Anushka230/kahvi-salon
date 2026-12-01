@@ -53,7 +53,8 @@ public class CustomerServiceImpl implements CustomerService {
         };
         var result = customers.findAll(spec, PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 100), Sort.by(Sort.Direction.DESC, "createdAt")));
         Map<UUID, Object[]> stats = stats(result.getContent().stream().map(Customer::getId).toList());
-        return PageResponse.of(result.map(c -> summary(c, stats.get(c.getId()))));
+        Map<UUID, java.math.BigDecimal> spent = spent(result.getContent().stream().map(Customer::getId).toList());
+        return PageResponse.of(result.map(c -> summary(c, stats.get(c.getId()), spent.get(c.getId()))));
     }
 
     private Map<UUID, Object[]> stats(Collection<UUID> ids) {
@@ -61,10 +62,15 @@ public class CustomerServiceImpl implements CustomerService {
         return appointments.statsForCustomers(ids).stream().collect(Collectors.toMap(r -> (UUID) r[0], r -> r));
     }
 
-    private CustomerSummary summary(Customer c, Object[] stat) {
+    private Map<UUID, java.math.BigDecimal> spent(Collection<UUID> ids) {
+        if (ids.isEmpty()) return Map.of();
+        return payments.spentByCustomer(ids).stream().collect(Collectors.toMap(r -> (UUID) r[0], r -> (java.math.BigDecimal) r[1]));
+    }
+
+    private CustomerSummary summary(Customer c, Object[] stat, java.math.BigDecimal spent) {
         long count = stat == null ? 0 : (Long) stat[1];
         Instant last = stat == null ? null : (Instant) stat[2];
-        return new CustomerSummary(c.getId(), c.getFullName(), c.getEmail(), c.getPhone(), c.isSmsConsent(), count, mapper.local(last), mapper.local(c.getCreatedAt()));
+        return new CustomerSummary(c.getId(), c.getFullName(), c.getEmail(), c.getPhone(), c.isSmsConsent(), count, mapper.local(last), mapper.local(c.getCreatedAt()), spent == null ? java.math.BigDecimal.ZERO : spent);
     }
 
     private Customer find(UUID id) {
@@ -77,7 +83,7 @@ public class CustomerServiceImpl implements CustomerService {
         List<Appointment> list = appointments.findByCustomerIdOrderByStartAtDesc(id);
         List<AdminAppointmentResponse> history = list.stream().map(a -> mapper.toAdmin(a, payments.sumForAppointment(a.getId()), payments.findFirstByAppointmentIdAndRefundedAtIsNullOrderByRecordedAtDesc(a.getId()).map(p -> p.getMethod()).orElse(null))).toList();
         Instant last = list.isEmpty() ? null : list.get(0).getStartAt();
-        CustomerSummary s = new CustomerSummary(c.getId(), c.getFullName(), c.getEmail(), c.getPhone(), c.isSmsConsent(), list.size(), mapper.local(last), mapper.local(c.getCreatedAt()));
+        CustomerSummary s = new CustomerSummary(c.getId(), c.getFullName(), c.getEmail(), c.getPhone(), c.isSmsConsent(), list.size(), mapper.local(last), mapper.local(c.getCreatedAt()), spent(List.of(id)).getOrDefault(id, java.math.BigDecimal.ZERO));
         return new CustomerDetail(s, c.getNotes(), history);
     }
 
@@ -93,13 +99,14 @@ public class CustomerServiceImpl implements CustomerService {
     public String exportCsv() {
         List<Customer> all = customers.findAll(Sort.by("fullName"));
         Map<UUID, Object[]> stats = stats(all.stream().map(Customer::getId).toList());
-        StringBuilder sb = new StringBuilder("Name,Email,Phone,SMS consent,Appointments,Last appointment,Customer since,Notes\n");
+        StringBuilder sb = new StringBuilder("Name,Email,Phone,SMS consent,Appointments,Last appointment,Customer since,Lifetime spend,Notes\n");
+        Map<UUID, java.math.BigDecimal> spent = spent(all.stream().map(Customer::getId).toList());
         for (Customer c : all) {
-            CustomerSummary s = summary(c, stats.get(c.getId()));
+            CustomerSummary s = summary(c, stats.get(c.getId()), spent.get(c.getId()));
             sb.append(text(s.fullName())).append(',').append(text(s.email())).append(',').append(s.phone()).append(',')
               .append(s.smsConsent() ? "yes" : "no").append(',').append(s.appointmentCount()).append(',')
               .append(s.lastAppointmentAt() == null ? "" : s.lastAppointmentAt().toLocalDate()).append(',')
-              .append(s.createdAt() == null ? "" : s.createdAt().toLocalDate()).append(',').append(text(c.getNotes())).append('\n');
+              .append(s.createdAt() == null ? "" : s.createdAt().toLocalDate()).append(',').append(s.totalSpent()).append(',').append(text(c.getNotes())).append('\n');
         }
         return sb.toString();
     }

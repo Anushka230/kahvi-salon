@@ -20,6 +20,10 @@ public final class PosDtos {
                        long appointments, long customers, long calls, long serviceLines,
                        List<Stylist> stylists) { }
 
+    /** One Excel import run: rows read from the file, loaded, and skipped (duplicates / placeholders / unusable rows). */
+    public record ImportBatch(long id, String source, String fileName, int rowsRead, int rowsLoaded, int rowsSkipped, String notes,
+                              java.time.OffsetDateTime importedAt) { }
+
     /** "servicesPerformed" counts the services on completed (Close) appointments only. */
     public record Summary(LocalDate from, LocalDate to, long totalAppointments, long totalCustomers, long servicesPerformed,
                           long completed, long cancelled, long open, long inProgress, long totalCalls) { }

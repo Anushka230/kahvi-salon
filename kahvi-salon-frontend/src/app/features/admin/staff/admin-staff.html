@@ -5,14 +5,18 @@
 
 <div class="table-wrap mt-1">
   <table class="data">
-    <thead><tr><th>Name</th><th>Specialization</th><th>Weekly availability</th><th>Status</th><th>Actions</th></tr></thead>
+    <thead><tr><th>Name</th><th>Specialization</th><th>Weekly availability</th><th class="num">Bookings</th><th class="num">Completed</th><th class="num">Revenue</th><th>Status</th><th>Actions</th></tr></thead>
     <tbody>
-      @if (loading()) { <tr><td colspan="5"><div class="spinner" role="status" aria-label="Loading"></div></td></tr> }
+      @if (loading()) { <tr><td colspan="8"><div class="spinner" role="status" aria-label="Loading"></div></td></tr> }
       @for (s of staff(); track s.id) {
         <tr>
           <td><strong>{{ s.fullName }}</strong></td>
           <td>{{ s.specialization || '—' }}</td>
           <td>{{ summary(s) }}@if (s.breaks.length) { <br><span class="muted">{{ s.breaks.length }} break(s)</span> }</td>
+          @if (statFor(s.fullName); as st) {
+            <td class="num">{{ st.bookings }}</td><td class="num">{{ st.completed }}</td>
+            <td class="num">@if (st.revenue > 0) { {{ money(st.revenue) }} } @else { <span class="badge badge--zero">No sales recorded</span> }</td>
+          } @else { <td class="num">0</td><td class="num">0</td><td class="num"><span class="badge badge--zero">No sales recorded</span></td> }
           <td><span class="badge" [class.badge--COMPLETED]="s.active" [class.badge--CANCELLED]="!s.active">{{ s.active ? 'Active' : 'Inactive' }}</span></td>
           <td><div class="actions">
             <button class="btn btn--outline btn--sm" type="button" (click)="edit(s)">Edit</button>
@@ -20,7 +24,7 @@
             <button class="btn btn--danger btn--sm" type="button" (click)="remove(s)">Delete</button>
           </div></td>
         </tr>
-      } @empty { @if (!loading()) { <tr><td colspan="5" class="center muted">No specialists yet. Add your first specialist so customers can book.</td></tr> } }
+      } @empty { @if (!loading()) { <tr><td colspan="8" class="center muted">No specialists yet. Add your first specialist so customers can book.</td></tr> } }
     </tbody>
   </table>
 </div>

@@ -6,7 +6,7 @@ import { AnCalendarMonth, AnDailyReport, AnOverview, DashboardSummary } from '..
 import { AdminApi } from '../../../core/services/admin-api.service';
 import { problemMessage } from '../../../core/util/errors';
 import { downloadCsv } from '../../../core/util/export';
-import { addDaysIso, formatClock, formatPrice, todayInSalon } from '../../../core/util/format';
+import { addDaysIso, formatClock, formatPrice, isPlaceholderName, todayInSalon } from '../../../core/util/format';
 import { DashboardCharts } from './dashboard-charts';
 import { DashboardReports } from './dashboard-reports';
 import { KpiCards } from './kpi-cards';
@@ -80,7 +80,7 @@ export class AdminDashboard {
   }
 
   private addStylists(names: string[]): void {
-    this.stylists.set([...new Set([...this.stylists(), ...names.filter(Boolean)])].sort((a, b) => a.localeCompare(b)));
+    this.stylists.set([...new Set([...this.stylists(), ...names.filter((n) => !isPlaceholderName(n))])].sort((a, b) => a.localeCompare(b)));
   }
 
   // ------------------------------------------------------------------ global date range

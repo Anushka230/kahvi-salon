@@ -1,10 +1,10 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 
-import { StaffMember } from '../../../core/models/api.models';
+import { AnOverview, StaffMember } from '../../../core/models/api.models';
 import { AdminApi, StaffPayload } from '../../../core/services/admin-api.service';
 import { problemMessage } from '../../../core/util/errors';
-import { DAY_NAMES, formatClock } from '../../../core/util/format';
+import { DAY_NAMES, formatClock, formatPrice, todayInSalon } from '../../../core/util/format';
 import { Alert } from '../../../shared/components/alert';
 import { FieldError } from '../../../shared/components/field-error';
 import { ImageUpload } from '../../../shared/components/image-upload';
@@ -38,7 +38,19 @@ export class AdminStaff {
     breaks: this.fb.array<ReturnType<AdminStaff['breakRow']>>([]),
   });
 
-  constructor() { this.load(); }
+  /** All-time bookings and revenue per specialist, from the same analytics the dashboard uses (live bookings plus the POS import). */
+  protected readonly stats = signal<AnOverview | null>(null);
+
+  constructor() {
+    this.load();
+    this.api.analytics('2015-01-01', todayInSalon().iso).subscribe({ next: (o) => this.stats.set(o), error: () => undefined });
+  }
+
+  protected statFor(name: string): { bookings: number; completed: number; revenue: number } | null {
+    const s = this.stats()?.staff.find((x) => x.name.trim().toLowerCase() === name.trim().toLowerCase());
+    return s ? { bookings: s.bookings, completed: s.completed, revenue: s.revenue } : null;
+  }
+  protected money(v: number): string { return formatPrice(v); }
 
   private weekRow(enabled: boolean, start: string, end: string) {
     return this.fb.nonNullable.group({ enabled, start, end });

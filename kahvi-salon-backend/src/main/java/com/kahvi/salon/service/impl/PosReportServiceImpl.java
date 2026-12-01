@@ -114,6 +114,14 @@ public class PosReportServiceImpl implements PosReportService {
 
     // -------------------------------------------------------------------------------------------- meta
     @Override
+    public List<ImportBatch> imports() {
+        return jdbc.query("SELECT id, source, file_name, rows_read, rows_loaded, rows_skipped, notes, imported_at FROM pos_import_batch ORDER BY imported_at DESC, id DESC",
+                new MapSqlParameterSource(), (rs, i) -> new ImportBatch(rs.getLong("id"), rs.getString("source"), rs.getString("file_name"), rs.getInt("rows_read"),
+                        rs.getInt("rows_loaded"), rs.getInt("rows_skipped"), rs.getString("notes"),
+                        rs.getObject("imported_at", java.time.OffsetDateTime.class)));
+    }
+
+    @Override
     public Meta meta() {
         MapSqlParameterSource none = new MapSqlParameterSource();
         List<Stylist> stylists = jdbc.query("SELECT id, name FROM pos_stylist ORDER BY name", none,
@@ -282,7 +290,7 @@ public class PosReportServiceImpl implements PosReportService {
 
     // ---------------------------------------------------------------------------------- service lines
     @Override
-    public PageResponse<ServiceLineRow> serviceLines(Filter f, boolean includeBlocked, int page, int size) {
+    public PageResponse<ServiceLineRow> serviceLines(Filter f, String q, boolean includeBlocked, int page, int size) {
         validate(f);
         List<String> c = new ArrayList<>();
         MapSqlParameterSource p = new MapSqlParameterSource();
@@ -291,6 +299,11 @@ public class PosReportServiceImpl implements PosReportService {
         if (f.to() != null) { c.add("coalesce(l.paid_at, l.created_at_pos) < :to"); p.addValue("to", f.to().plusDays(1).atStartOfDay()); }
         if (f.stylistId() != null) { c.add("l.stylist_id = :stylistId"); p.addValue("stylistId", f.stylistId()); }
         if (f.status() != null) { c.add("l.status = :status"); p.addValue("status", f.status()); }
+        if (q != null && !q.isBlank()) {
+            String term = "%" + q.trim().toLowerCase().replace("%", "").replace("_", "") + "%";
+            c.add("(lower(l.customer_name) LIKE :q OR lower(l.invoice_id) LIKE :q OR lower(l.service_name) LIKE :q OR coalesce(l.phone, '') LIKE :q)");
+            p.addValue("q", term);
+        }
         if (!includeBlocked) c.add("NOT l.is_blocked");
         String where = c.isEmpty() ? "" : " WHERE " + String.join(" AND ", c);
         return page("SELECT l.id, l.source, l.start_time, l.end_time, l.service_name, st.name AS stylist, l.customer_name, l.phone, l.is_walkin, l.status, "

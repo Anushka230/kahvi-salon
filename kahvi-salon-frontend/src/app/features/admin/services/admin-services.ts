@@ -2,10 +2,10 @@ import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { forkJoin } from 'rxjs';
 
-import { Category, ServiceItem } from '../../../core/models/api.models';
+import { AnOverview, Category, ServiceItem } from '../../../core/models/api.models';
 import { AdminApi, ServicePayload } from '../../../core/services/admin-api.service';
 import { fieldErrors, problemMessage } from '../../../core/util/errors';
-import { formatDuration, formatPrice } from '../../../core/util/format';
+import { formatDuration, formatPrice, todayInSalon } from '../../../core/util/format';
 import { Alert } from '../../../shared/components/alert';
 import { FieldError } from '../../../shared/components/field-error';
 import { ImageUpload } from '../../../shared/components/image-upload';
@@ -47,7 +47,18 @@ export class AdminServices {
     sortOrder: [0],
   });
 
-  constructor() { this.load(); }
+  /** All-time bookings and revenue per service (live bookings plus the POS import), from the dashboard analytics. */
+  protected readonly stats = signal<AnOverview | null>(null);
+
+  constructor() {
+    this.load();
+    this.api.analytics('2015-01-01', todayInSalon().iso).subscribe({ next: (o) => this.stats.set(o), error: () => undefined });
+  }
+
+  protected statFor(name: string): { bookings: number; revenue: number } | null {
+    const s = this.stats()?.services.find((x) => x.name.trim().toLowerCase() === name.trim().toLowerCase());
+    return s ? { bookings: s.bookings, revenue: s.revenue } : null;
+  }
 
   protected load(): void {
     this.loading.set(true);
@@ -130,6 +141,7 @@ export class AdminServices {
     });
   }
 
+  protected money(v: number): string { return formatPrice(v); }
   protected price(s: ServiceItem): string { return formatPrice(s.price); }
   protected duration(m: number): string { return formatDuration(m); }
   protected setImage(url: string | null): void { this.form.controls.imageUrl.setValue(url); }

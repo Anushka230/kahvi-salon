@@ -14,6 +14,9 @@ public interface PosReportService {
 
     Meta meta();
 
+    /** Excel import history, newest first. */
+    List<ImportBatch> imports();
+
     Summary summary(Filter f);
 
     List<StylistStat> byStylist(Filter f);
@@ -33,5 +36,5 @@ public interface PosReportService {
 
     CallSummary callSummary(LocalDate from, LocalDate to);
 
-    PageResponse<ServiceLineRow> serviceLines(Filter f, boolean includeBlocked, int page, int size);
+    PageResponse<ServiceLineRow> serviceLines(Filter f, String q, boolean includeBlocked, int page, int size);
 }

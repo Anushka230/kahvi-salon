@@ -31,6 +31,7 @@ export const routes: Routes = [
       { path: 'gallery', title: 'Gallery | Merchant', loadComponent: () => import('./features/admin/gallery/admin-gallery').then((m) => m.AdminGallery) },
       { path: 'reviews', title: 'Reviews | Merchant', loadComponent: () => import('./features/admin/reviews/admin-reviews').then((m) => m.AdminReviews) },
       { path: 'settings', title: 'Settings | Merchant', loadComponent: () => import('./features/admin/settings/admin-settings').then((m) => m.AdminSettings) },
+      { path: 'activity', title: 'Activity & imports | Merchant', loadComponent: () => import('./features/admin/activity/admin-activity').then((m) => m.AdminActivity) },
       { path: 'inbox', title: 'Messages & SMS | Merchant', loadComponent: () => import('./features/admin/inbox/admin-inbox').then((m) => m.AdminInbox) },
     ],
   },

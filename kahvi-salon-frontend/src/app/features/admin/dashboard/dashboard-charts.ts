@@ -2,7 +2,7 @@ import { Component, computed, input, signal } from '@angular/core';
 
 import { AnOverview } from '../../../core/models/api.models';
 import { PALETTE } from '../../../core/util/export';
-import { formatClock, formatPrice } from '../../../core/util/format';
+import { formatClock, formatPrice, isPlaceholderName } from '../../../core/util/format';
 import { TrendChart } from './trend-chart';
 
 const R = 56, C = 2 * Math.PI * R;
@@ -147,7 +147,7 @@ export class DashboardCharts {
     return rows.filter((r) => r.hour >= lo && r.hour <= hi);
   });
   protected readonly hourMax = computed(() => Math.max(0, ...this.hours().map((h) => h.v)));
-  protected readonly staff = computed(() => [...this.overview().staff].filter((s) => s.bookings > 0 || s.revenue > 0).sort((a, b) => b.revenue - a.revenue || b.bookings - a.bookings).slice(0, 10));
+  protected readonly staff = computed(() => [...this.overview().staff].filter((s) => !isPlaceholderName(s.name) && (s.bookings > 0 || s.revenue > 0)).sort((a, b) => b.revenue - a.revenue || b.bookings - a.bookings).slice(0, 10));
   protected readonly staffMax = computed(() => Math.max(0, ...this.staff().map((s) => s.revenue)));
   protected readonly services = computed(() => [...this.overview().services].sort((a, b) => b.bookings - a.bookings).slice(0, 8));
   protected readonly serviceMax = computed(() => Math.max(0, ...this.services().map((s) => s.bookings)));
