@@ -111,3 +111,13 @@ table.data tbody tr:hover { background: #fdfaf5; }
 .egraph__col { flex: 1; height: 100%; display: flex; align-items: flex-end; }
 .egraph__bar { display: block; width: 100%; background: linear-gradient(to top, var(--champagne-dark), var(--champagne)); border-radius: 3px 3px 0 0; }
 .egraph__col:hover .egraph__bar { filter: brightness(1.15); }
+/* Imported POS history section on the dashboard */
+.pos { margin-top: 3rem; padding-top: 2rem; border-top: 1px solid var(--line); }
+.pos__title { font-size: 1.8rem; margin-bottom: 1rem; }
+.pos__grid { display: grid; gap: 1.5rem; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); margin-top: 1.5rem; }
+.pos__scroll { max-height: 420px; overflow-y: auto; }
+.pos .bar { height: 5px; margin-top: 0.3rem; background: var(--beige, #efe6d8); border-radius: 3px; overflow: hidden; }
+.pos .bar > span { display: block; height: 100%; background: var(--champagne-dark, #b08d57); }
+
+.pos-history { margin-top: 2.5rem; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); padding: 0.4rem 1.2rem 1.2rem; }
+.pos-history > summary { cursor: pointer; padding: 0.8rem 0; font: 500 1rem var(--sans); color: var(--brown); }

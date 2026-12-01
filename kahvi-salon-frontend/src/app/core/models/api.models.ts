@@ -182,3 +182,36 @@ export interface AnDailyReport { date: string; total: number; completed: number;
 export interface StaffMe { fullName: string; specialization: string | null; photoUrl: string | null; linked: boolean; }
 export interface StaffSummary { todayBookings: number; upcomingBookings: number; monthBookings: number; monthCompleted: number; monthEarnings: number; todayEarnings: number; }
 export interface StaffDay { date: string; total: number; completed: number; earnings: number; rows: AnDailyRow[]; }
+
+// ---- Imported POS history (admin /api/admin/pos/*). Phones arrive masked except in the single-customer detail.
+export interface PosStylist { id: number; name: string; }
+export interface PosMeta {
+  firstAppointmentDate: string | null; lastAppointmentDate: string | null;
+  firstCallDate: string | null; lastCallDate: string | null;
+  appointments: number; customers: number; calls: number; serviceLines: number;
+  stylists: PosStylist[];
+}
+export interface PosSummary {
+  from: string | null; to: string | null;
+  totalAppointments: number; totalCustomers: number; servicesPerformed: number;
+  completed: number; cancelled: number; open: number; inProgress: number; totalCalls: number;
+}
+export interface PosStylistStat { stylistId: number; stylistName: string; appointments: number; completed: number; cancelled: number; servicesPerformed: number; customers: number; }
+export interface PosHourStat { hour: number; appointments: number; completed: number; cancelled: number; servicesPerformed: number; }
+export interface PosPeriodStat { period: string; appointments: number; completed: number; cancelled: number; customers: number; servicesPerformed: number; }
+export interface PosCustomerRow { id: number; name: string; phone: string; visits: number; completedVisits: number; firstVisit: string | null; lastVisit: string | null; }
+export interface PosAppointmentRow {
+  id: number; date: string; startTime: string; slotCount: number; status: PosStatus;
+  customerId: number; customerName: string; phone: string; stylists: string; services: string;
+}
+export type PosStatus = 'Close' | 'Open' | 'Progress' | 'Cancel';
+export interface PosCustomerDetail { id: number; name: string; phone: string | null; totalCalls: number; appointments: PosAppointmentRow[]; }
+export interface PosCallRow { calledAt: string; line: string; phone: string; callerName: string | null; knownCustomer: boolean; totalVisits: number | null; lastVisit: string | null; }
+export interface PosCallSummary { totalCalls: number; distinctNumbers: number; withoutNumber: number; knownCallers: number; byHour: { hour: number; calls: number }[]; }
+export interface PosServiceLineRow {
+  id: number; source: string; startTime: string | null; endTime: string | null; serviceName: string; stylistName: string | null;
+  customerName: string | null; walkin: boolean; status: PosStatus; invoiceId: string | null; payType: string | null;
+  payAmount: number | null; tipAmount: number | null; paidAt: string | null;
+}
+/** Date scope + filters shared by every POS panel. Only one of date / month is ever set. */
+export interface PosFilter { date?: string; month?: string; stylistId?: number; }

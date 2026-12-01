@@ -1,0 +1,127 @@
+@if (heading()) { <h3 class="mt-2">{{ heading() }}</h3> }
+@if (tabs().length > 1) {
+<div class="admin-tabs" role="tablist" aria-label="Record type">
+  @if (tabs().includes('appointments')) {
+  <button type="button" role="tab" [class.is-active]="tab() === 'appointments'" [attr.aria-selected]="tab() === 'appointments'" (click)="selectTab('appointments')">Appointments</button> }
+  @if (tabs().includes('customers')) {
+  <button type="button" role="tab" [class.is-active]="tab() === 'customers'" [attr.aria-selected]="tab() === 'customers'" (click)="selectTab('customers')">Customers</button> }
+  @if (tabs().includes('calls')) {
+  <button type="button" role="tab" [class.is-active]="tab() === 'calls'" [attr.aria-selected]="tab() === 'calls'" (click)="selectTab('calls')">Call log</button> }
+  @if (tabs().includes('lines')) {
+  <button type="button" role="tab" [class.is-active]="tab() === 'lines'" [attr.aria-selected]="tab() === 'lines'" (click)="selectTab('lines')">POS service lines</button> }
+</div>
+}
+
+@if (tab() !== 'lines') {
+  <div class="toolbar">
+    <div class="field" style="min-width:280px">
+      <label for="pos-q">Search {{ tab() === 'calls' ? 'caller name or number' : 'name, phone' + (tab() === 'appointments' ? ' or appointment #' : '') }}</label>
+      <input id="pos-q" type="search" [value]="q()" (keyup.enter)="search($any($event.target).value)" (search)="search($any($event.target).value)" placeholder="Press Enter to search">
+    </div>
+  </div>
+}
+
+<app-alert [message]="error()" />
+
+@if (tab() === 'calls') {
+  @if (callSummary(); as s) {
+    <p class="muted">
+      {{ num(s.totalCalls) }} call(s) from {{ num(s.distinctNumbers) }} different numbers; {{ num(s.knownCallers) }} from known customers; {{ num(s.withoutNumber) }} private or out-of-area.
+    </p>
+  }
+}
+
+<div class="table-wrap">
+  <table class="data">
+    @switch (tab()) {
+      @case ('appointments') {
+        <thead><tr><th>#</th><th>Date</th><th>Time</th><th>Customer</th><th>Stylist(s)</th><th>Services</th><th>Status</th></tr></thead>
+        <tbody>
+          @for (a of appointments()?.content; track a.id) {
+            <tr>
+              <td>{{ a.id }}</td><td>{{ day(a.date) }}</td><td>{{ clock(a.startTime) }}</td>
+              <td><button class="link-btn" type="button" (click)="open(a.customerId)">{{ a.customerName }}</button><br><span class="muted">{{ a.phone }}</span></td>
+              <td>{{ a.stylists }}</td><td>{{ a.services }}</td>
+              <td><span class="badge badge--{{ statusClass(a.status) }}">{{ statusLabel(a.status) }}</span></td>
+            </tr>
+          } @empty { <tr><td colspan="7" class="center muted">{{ loading() ? 'Loading…' : 'No appointments match.' }}</td></tr> }
+        </tbody>
+      }
+      @case ('customers') {
+        <thead><tr><th>Customer</th><th>Phone</th><th>Visits</th><th>Completed</th><th>First visit</th><th>Last visit</th><th></th></tr></thead>
+        <tbody>
+          @for (c of customers()?.content; track c.id) {
+            <tr>
+              <td><strong>{{ c.name }}</strong></td><td>{{ c.phone }}</td><td>{{ num(c.visits) }}</td><td>{{ num(c.completedVisits) }}</td>
+              <td>{{ day(c.firstVisit) }}</td><td>{{ day(c.lastVisit) }}</td>
+              <td><button class="btn btn--outline btn--sm" type="button" (click)="open(c.id)">History</button></td>
+            </tr>
+          } @empty { <tr><td colspan="7" class="center muted">{{ loading() ? 'Loading…' : 'No customers match.' }}</td></tr> }
+        </tbody>
+      }
+      @case ('calls') {
+        <thead><tr><th>When</th><th>Line</th><th>Caller</th><th>Number</th><th>Known customer</th><th>Past visits</th><th>Last visit</th></tr></thead>
+        <tbody>
+          @for (c of calls()?.content; track $index) {
+            <tr>
+              <td>{{ stamp(c.calledAt) }}</td><td>{{ c.line }}</td><td>{{ c.callerName || '—' }}</td><td>{{ c.phone }}</td>
+              <td>{{ c.knownCustomer ? 'Yes' : 'No' }}</td><td>{{ c.totalVisits ?? '—' }}</td><td>{{ day(c.lastVisit) }}</td>
+            </tr>
+          } @empty { <tr><td colspan="7" class="center muted">{{ loading() ? 'Loading…' : 'No calls match.' }}</td></tr> }
+        </tbody>
+      }
+      @case ('lines') {
+        <thead><tr><th>Paid / created</th><th>Time</th><th>Service</th><th>Stylist</th><th>Customer</th><th>Status</th><th>Invoice</th><th>Paid</th><th>Tip</th></tr></thead>
+        <tbody>
+          @for (l of lines()?.content; track l.id) {
+            <tr>
+              <td>{{ stamp(l.paidAt) }}</td><td>{{ clock(l.startTime) }}</td><td>{{ l.serviceName }}</td><td>{{ l.stylistName || '—' }}</td>
+              <td>{{ l.customerName || '—' }}{{ l.walkin ? ' (walk-in)' : '' }}</td>
+              <td><span class="badge badge--{{ statusClass(l.status) }}">{{ statusLabel(l.status) }}</span></td>
+              <td>{{ l.invoiceId || '—' }}</td><td>{{ money(l.payAmount) }}{{ l.payType ? ' ' + l.payType : '' }}</td><td>{{ money(l.tipAmount) }}</td>
+            </tr>
+          } @empty { <tr><td colspan="9" class="center muted">{{ loading() ? 'Loading…' : 'No lines match.' }}</td></tr> }
+        </tbody>
+      }
+    }
+  </table>
+
+  @let p = tab() === 'appointments' ? appointments() : tab() === 'customers' ? customers() : tab() === 'calls' ? calls() : lines();
+  @if (p) {
+    <div class="pager">
+      <span>{{ num(p.totalElements) }} result(s) &middot; page {{ p.page + 1 }} of {{ p.totalPages || 1 }}</span>
+      <span class="row">
+        <button class="btn btn--outline btn--sm" type="button" [disabled]="p.page === 0 || loading()" (click)="go(p.page - 1)">Previous</button>
+        <button class="btn btn--outline btn--sm" type="button" [disabled]="p.page + 1 >= p.totalPages || loading()" (click)="go(p.page + 1)">Next</button>
+      </span>
+    </div>
+  }
+</div>
+@if (tab() === 'lines') {
+  <p class="muted mt-1">These come from three small POS extracts (by stylist, by hour, by customer) and include the only payment details in the exports. They are samples, so adding them up does not give the salon's revenue. Lunch and closed-day placeholders are hidden.</p>
+}
+
+@if (detail(); as d) {
+  <div class="modal-backdrop" (click)="close()">
+    <div class="modal modal--wide" role="dialog" aria-modal="true" aria-labelledby="pos-cu-title" (click)="$event.stopPropagation()">
+      <h2 id="pos-cu-title">{{ d.name }}</h2>
+      <dl class="detail-list">
+        <dt>Mobile</dt><dd>{{ d.phone ? d.phone : 'No number on file' }}</dd>
+        <dt>Calls logged</dt><dd>{{ num(d.totalCalls) }}</dd>
+        <dt>Appointments</dt><dd>{{ d.appointments.length }}{{ d.appointments.length >= 100 ? '+ (latest 100 shown)' : '' }}</dd>
+      </dl>
+      <div class="table-wrap">
+        <table class="data">
+          <thead><tr><th>#</th><th>Date</th><th>Time</th><th>Stylist(s)</th><th>Services</th><th>Status</th></tr></thead>
+          <tbody>
+            @for (a of d.appointments; track a.id) {
+              <tr><td>{{ a.id }}</td><td>{{ day(a.date) }}</td><td>{{ clock(a.startTime) }}</td><td>{{ a.stylists }}</td><td>{{ a.services }}</td>
+                  <td><span class="badge badge--{{ statusClass(a.status) }}">{{ statusLabel(a.status) }}</span></td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="modal__actions"><button class="btn btn--dark btn--sm" type="button" (click)="close()">Close</button></div>
+    </div>
+  </div>
+}

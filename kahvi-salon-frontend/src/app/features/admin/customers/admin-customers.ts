@@ -7,10 +7,11 @@ import { NotificationsStore } from '../../../core/services/notifications-store.s
 import { problemMessage } from '../../../core/util/errors';
 import { formatPrice, formatSalonDate, formatSalonDateTime } from '../../../core/util/format';
 import { Alert } from '../../../shared/components/alert';
+import { PosHistory } from '../pos/pos-history';
 
 @Component({
   selector: 'app-admin-customers',
-  imports: [ReactiveFormsModule, Alert],
+  imports: [ReactiveFormsModule, Alert, PosHistory],
   templateUrl: './admin-customers.html',
 })
 export class AdminCustomers {
