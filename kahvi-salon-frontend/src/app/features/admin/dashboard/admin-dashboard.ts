@@ -77,6 +77,14 @@ export class AdminDashboard {
     this.loadOverview();
   }
 
+  /** Everything: from the first imported record (sheets go back to 2015) up to today. */
+  protected allTime(): void {
+    this.salesYear.set('');
+    this.from = '2015-01-01';
+    this.to = this.today;
+    this.loadOverview();
+  }
+
   protected loadCalendar(): void {
     this.api.calendar(this.month()).subscribe({ next: (c) => this.calendar.set(c), error: (e: unknown) => this.error.set(problemMessage(e)) });
   }

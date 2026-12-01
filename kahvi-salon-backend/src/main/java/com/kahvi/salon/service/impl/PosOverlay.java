@@ -167,7 +167,8 @@ public class PosOverlay {
             + "CASE WHEN count(DISTINCT st.name) = 0 THEN NULL WHEN count(DISTINCT st.name) = 1 THEN min(st.name) ELSE 'Multiple stylists' END AS staff, "
             + "min(coalesce(l.pay_type, 'UNKNOWN')) AS method, max(l.pay_amount) AS amount "
             + "FROM pos_service_line l LEFT JOIN pos_stylist st ON st.id = l.stylist_id "
-            + "WHERE l.pay_amount IS NOT NULL AND l.paid_at IS NOT NULL AND l.invoice_id IS NOT NULL AND NOT l.is_blocked GROUP BY l.invoice_id";
+            + "WHERE l.pay_amount IS NOT NULL AND l.paid_at IS NOT NULL AND l.invoice_id IS NOT NULL "
+            + "AND coalesce(l.customer_name, '') !~* '(break|lunch|closed|holiday)' AND coalesce(l.customer_name, '') !~ '^\\s*\\*' GROUP BY l.invoice_id";
 
     private static PosPayment payment(java.sql.ResultSet rs) throws java.sql.SQLException {
         return new PosPayment(rs.getTimestamp(1).toLocalDateTime(), rs.getString(2), rs.getString(3), mask(rs.getString(4)), rs.getString(5),
