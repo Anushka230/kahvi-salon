@@ -99,6 +99,27 @@ export class AdminDashboard {
     this.loadCalendar();
   }
 
+  protected readonly monthNames = MONTHS;
+  protected pad(n: number): string { return String(n).padStart(2, '0'); }
+
+  /** Years offered by the calendar: always includes the one being shown. */
+  protected readonly calYears = computed(() => {
+    const y = Number(this.month().slice(0, 4));
+    const list = this.years();
+    return list.includes(y) ? list : [...list, y].sort((a, b) => b - a);
+  });
+
+  protected pickMonth(mm: string): void {
+    this.month.set(this.month().slice(0, 4) + '-' + mm);
+    this.loadCalendar();
+  }
+
+  protected goToday(): void {
+    this.month.set(this.today.slice(0, 7));
+    this.loadCalendar();
+    this.pickDay(this.today);
+  }
+
   /** Show sales & performance for one whole calendar year. */
   protected pickSalesYear(year: string): void {
     this.salesYear.set(year);

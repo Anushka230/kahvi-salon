@@ -24,13 +24,16 @@
   <section class="panel">
     <div class="dash-row">
       <h2>Bookings calendar</h2>
-      <div class="dash-nav">
+      <div class="dash-nav cal-bar">
         <button class="btn btn--outline btn--sm" type="button" (click)="shiftMonth(-1)" aria-label="Previous month">&lsaquo;</button>
-        <strong>{{ monthTitle() }}</strong>
+        <select aria-label="Month" [ngModel]="month().slice(5)" (ngModelChange)="pickMonth($event)">
+          @for (m of monthNames; track m; let i = $index) { <option [value]="pad(i + 1)">{{ m }}</option> }
+        </select>
         <select aria-label="Year" [ngModel]="month().slice(0, 4)" (ngModelChange)="pickYear($event)">
-          @for (y of years(); track y) { <option [value]="y">{{ y }}</option> }
+          @for (y of calYears(); track y) { <option [value]="y">{{ y }}</option> }
         </select>
         <button class="btn btn--outline btn--sm" type="button" (click)="shiftMonth(1)" aria-label="Next month">&rsaquo;</button>
+        <button class="btn btn--dark btn--sm" type="button" (click)="goToday()">Today</button>
       </div>
     </div>
     <div class="mcal" role="grid" aria-label="Monthly bookings">

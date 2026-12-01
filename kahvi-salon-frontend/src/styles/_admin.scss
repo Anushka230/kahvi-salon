@@ -84,7 +84,12 @@ table.data tbody tr:hover { background: #fdfaf5; }
 .mcal__day.is-today .mcal__n { background: var(--brown); color: #fff; border-radius: 50%; padding: 0 5px; }
 .mcal__day.is-selected { outline: 2px solid var(--champagne-dark); }
 .mcal__n { font-size: .8rem; }
-.mcal__count { font-family: var(--serif); font-size: 1.35rem; line-height: 1; }
+.mcal__count { font-family: inherit; font-weight: 600; font-size: .78rem; line-height: 1; margin-top: auto; background: var(--brown); color: #fff; border-radius: 999px; padding: 3px 8px; }
+.mcal__day.is-today { border-color: var(--champagne-dark); }
+.mcal__n { font-weight: 500; }
+.dash-nav select { width: auto; min-width: 0; padding: .35rem 1.8rem .35rem .6rem; border: 1px solid var(--line); border-radius: var(--radius); font: inherit; background-color: #fff; }
+.cal-bar { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
+.cal-bar .btn { min-width: 2.1rem; }
 .mcal__cx { font-size: .62rem; color: var(--danger); }
 .mcal__blank { min-height: 62px; }
 .peak { background: var(--cream); border-left: 3px solid var(--champagne-dark); padding: .5rem .8rem; border-radius: var(--radius); }
