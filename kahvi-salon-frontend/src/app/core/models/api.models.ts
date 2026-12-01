@@ -184,7 +184,17 @@ export interface StaffSummary { todayBookings: number; upcomingBookings: number;
 export interface StaffDay { date: string; total: number; completed: number; earnings: number; rows: AnDailyRow[]; }
 
 // ---- Imported POS history (admin /api/admin/pos/*). Phones arrive masked except in the single-customer detail.
-export interface PosImportBatch { id: number; source: string; fileName: string; rowsRead: number; rowsLoaded: number; rowsSkipped: number; notes: string | null; importedAt: string; }
+export interface PosImportBatch {
+  id: string; source: string; fileName: string; rowsRead: number; rowsLoaded: number; rowsSkipped: number; rowsDuplicate: number; rowsFailed: number;
+  status: string; via: string; importedBy: string | null; notes: string | null; importedAt: string;
+}
+export type PosImportStatus = 'READY' | 'ALREADY_IMPORTED' | 'NOTHING_NEW' | 'INVALID';
+export interface PosImportPreview {
+  jobId: string | null; fileName: string; sizeBytes: number; source: string | null; sourceLabel: string; status: PosImportStatus; message: string;
+  rowsRead: number; records: number; newRecords: number; rowsToImport: number; duplicateRows: number; failedRows: number;
+  dateFrom: string | null; dateTo: string | null; issues: { message: string; count: number }[]; sampleColumns: string[]; sampleRows: string[][];
+}
+export interface PosImportResult { batchId: number; source: string; fileName: string; rowsRead: number; rowsLoaded: number; rowsDuplicate: number; rowsFailed: number; status: string; }
 export interface PosStylist { id: number; name: string; }
 export interface PosMeta {
   firstAppointmentDate: string | null; lastAppointmentDate: string | null;

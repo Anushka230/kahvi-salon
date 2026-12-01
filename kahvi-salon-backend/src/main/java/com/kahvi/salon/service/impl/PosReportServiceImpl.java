@@ -115,10 +115,13 @@ public class PosReportServiceImpl implements PosReportService {
     // -------------------------------------------------------------------------------------------- meta
     @Override
     public List<ImportBatch> imports() {
-        return jdbc.query("SELECT id, source, file_name, rows_read, rows_loaded, rows_skipped, notes, imported_at FROM pos_import_batch ORDER BY imported_at DESC, id DESC",
-                new MapSqlParameterSource(), (rs, i) -> new ImportBatch(rs.getLong("id"), rs.getString("source"), rs.getString("file_name"), rs.getInt("rows_read"),
-                        rs.getInt("rows_loaded"), rs.getInt("rows_skipped"), rs.getString("notes"),
-                        rs.getObject("imported_at", java.time.OffsetDateTime.class)));
+        // Committed imports, plus uploads whose confirmation failed and was rolled back (they wrote nothing).
+        return jdbc.query("SELECT id::text AS id, source, file_name, rows_read, rows_loaded, rows_skipped, rows_duplicate, rows_failed, status, via, imported_by, notes, imported_at FROM pos_import_batch "
+                        + "UNION ALL SELECT 'job-' || id::text, source, file_name, 0, 0, 0, 0, 0, status, 'UPLOAD', uploaded_by, error, created_at FROM pos_import_job WHERE status = 'FAILED' "
+                        + "ORDER BY imported_at DESC, id DESC",
+                new MapSqlParameterSource(), (rs, i) -> new ImportBatch(rs.getString("id"), rs.getString("source"), rs.getString("file_name"), rs.getInt("rows_read"),
+                        rs.getInt("rows_loaded"), rs.getInt("rows_skipped"), rs.getInt("rows_duplicate"), rs.getInt("rows_failed"), rs.getString("status"),
+                        rs.getString("via"), rs.getString("imported_by"), rs.getString("notes"), rs.getObject("imported_at", java.time.OffsetDateTime.class)));
     }
 
     @Override

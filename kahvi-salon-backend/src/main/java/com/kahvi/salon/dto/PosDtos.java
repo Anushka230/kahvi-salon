@@ -21,8 +21,8 @@ public final class PosDtos {
                        List<Stylist> stylists) { }
 
     /** One Excel import run: rows read from the file, loaded, and skipped (duplicates / placeholders / unusable rows). */
-    public record ImportBatch(long id, String source, String fileName, int rowsRead, int rowsLoaded, int rowsSkipped, String notes,
-                              java.time.OffsetDateTime importedAt) { }
+    public record ImportBatch(String id, String source, String fileName, int rowsRead, int rowsLoaded, int rowsSkipped, int rowsDuplicate, int rowsFailed,
+                              String status, String via, String importedBy, String notes, java.time.OffsetDateTime importedAt) { }
 
     /** "servicesPerformed" counts the services on completed (Close) appointments only. */
     public record Summary(LocalDate from, LocalDate to, long totalAppointments, long totalCustomers, long servicesPerformed,
