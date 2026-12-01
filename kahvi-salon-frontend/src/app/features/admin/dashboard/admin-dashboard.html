@@ -16,7 +16,7 @@
     <div class="stat"><div class="stat__label">All-time bookings</div><div class="stat__value">{{ s.totalAppointments }}</div></div>
     <div class="stat stat--accent"><div class="stat__label">All-time revenue</div><div class="stat__value">{{ money(s.revenue) }}</div></div>
   </div>
-  <p class="muted mt-1" style="font-size:.85rem">"Collected" and revenue are payments recorded in the system, counted on the day they were recorded. <a routerLink="/admin/appointments">Record a payment</a> by completing an appointment.</p>
+  <p class="muted mt-1" style="font-size:.85rem">"Collected" and revenue are payments recorded in the system, counted on the day they were recorded. <a routerLink="/admin/appointments">Record a payment</a> by completing an appointment. Bookings, the calendar, hours, weekdays, stylists, services and customers also include appointments <strong>imported by POS</strong> (2018 onward, shown with a POS- reference). Revenue and collected amounts come only from payments recorded in this system, because the POS exports have no payment totals for those appointments.</p>
 }
 
 <!-- ============================== monthly calendar + daily report -->
@@ -250,5 +250,3 @@
     </section>
   </div>
 }
-
-<app-pos-insights />

@@ -2,6 +2,7 @@ package com.kahvi.salon;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -42,6 +43,40 @@ class PosReportIntegrationTest extends AbstractIntegrationTest {
         var res = mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"email\":\"it-admin@kahvi.test\",\"password\":\"Integration-Test-Pass-1\"}")).andExpect(status().isOk()).andReturn();
         token = "Bearer " + json.readTree(res.getResponse().getContentAsString()).get("token").asText();
+    }
+
+    @AfterEach
+    void cleanUp() {
+        jdbc.execute("TRUNCATE pos_call_log, pos_service_line, pos_appointment_slot, pos_appointment_service, pos_appointment_stylist, "
+                + "pos_appointment, pos_customer, pos_stylist_alias, pos_stylist, pos_import_batch RESTART IDENTITY CASCADE");
+    }
+
+    @Test
+    void mainDashboardIncludesAppointmentsImportedFromThePos() throws Exception {
+        // tiles: 4 imported appointments are all counted; revenue is untouched
+        JsonNode summary = fetch("/api/admin/dashboard/summary");
+        assertThat(summary.get("totalAppointments").asLong()).isGreaterThanOrEqualTo(4);
+        assertThat(summary.get("completedAppointments").asLong()).isGreaterThanOrEqualTo(3);
+        assertThat(summary.get("revenue").decimalValue()).isEqualByComparingTo("0");
+
+        // analytics for March 2024: #1 and #3 count as bookings, #2 is cancelled, revenue stays 0
+        JsonNode o = fetch("/api/admin/dashboard/analytics?from=2024-03-01&to=2024-03-31");
+        assertThat(o.get("kpis").get("bookings").asInt()).isEqualTo(2);
+        assertThat(o.get("kpis").get("completed").asInt()).isEqualTo(2);
+        assertThat(o.get("kpis").get("cancelled").asInt()).isEqualTo(1);
+        assertThat(o.get("kpis").get("uniqueCustomers").asInt()).isEqualTo(1);
+        assertThat(o.get("kpis").get("revenue").decimalValue()).isEqualByComparingTo("0");
+        assertThat(o.get("byHour").get(10).get("bookings").asInt()).isEqualTo(2);        // #1 at 10:30 and #3 at 10:00
+        assertThat(o.get("staff").toString()).contains("Ann").contains("Bea");
+        assertThat(o.get("services").toString()).contains("Imported by POS").contains("Haircut");
+
+        // calendar and daily report for the same period
+        JsonNode cal = fetch("/api/admin/dashboard/calendar?month=2024-03");
+        assertThat(cal.get("days").get(4).get("total").asInt()).isEqualTo(1);             // 5 March: #1 counts, #2 is cancelled
+        assertThat(cal.get("days").get(4).get("cancelled").asInt()).isEqualTo(1);
+        JsonNode day = fetch("/api/admin/dashboard/daily?date=2024-03-05");
+        assertThat(day.get("rows")).hasSize(2);
+        assertThat(day.get("rows").get(0).get("reference").asText()).startsWith("POS-");
     }
 
     private JsonNode fetch(String url) throws Exception {
