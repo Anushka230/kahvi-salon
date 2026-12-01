@@ -86,8 +86,10 @@ public class AnalyticsServiceImpl implements AnalyticsService {
         List<Payment> paid = collected(from, to);              // revenue: money collected, by the day/hour it was recorded
         List<Appointment> live = all.stream().filter(AnalyticsServiceImpl::counts).toList();
 
-        BigDecimal revenue = sum(paid);
-        BigDecimal avg = paid.isEmpty() ? BigDecimal.ZERO : revenue.divide(BigDecimal.valueOf(paid.size()), 2, RoundingMode.HALF_UP);
+        List<PosOverlay.PosPayment> posPaid = pos.payments(from, to);   // payments imported from the POS extracts
+        long paymentCount = paid.size() + posPaid.size();
+        BigDecimal revenue = sum(paid).add(sumPos(posPaid));
+        BigDecimal avg = paymentCount == 0 ? BigDecimal.ZERO : revenue.divide(BigDecimal.valueOf(paymentCount), 2, RoundingMode.HALF_UP);
 
         Set<UUID> customerIds = live.stream().map(a -> a.getCustomer().getId()).collect(Collectors.toSet());
         Map<UUID, Instant> firstEver = new HashMap<>();
@@ -103,7 +105,7 @@ public class AnalyticsServiceImpl implements AnalyticsService {
         long uniqueCustomers = customerIds.size() + histCustomers[0];
         long newCustomers = newC + histCustomers[1];
         Kpis kpis = new Kpis(live.size() + hist.bookings(), count(all, AppointmentStatus.COMPLETED) + hist.completed(),
-                count(all, AppointmentStatus.CANCELLED) + hist.cancelled(), count(all, AppointmentStatus.NO_SHOW), revenue, avg, paid.size(),
+                count(all, AppointmentStatus.CANCELLED) + hist.cancelled(), count(all, AppointmentStatus.NO_SHOW), revenue, avg, paymentCount,
                 uniqueCustomers, newCustomers, uniqueCustomers - newCustomers);
 
         // by day
@@ -112,6 +114,7 @@ public class AnalyticsServiceImpl implements AnalyticsService {
         for (LocalDate d = from; !d.isAfter(to); d = d.plusDays(1)) dayBookings.put(d, new long[1]);
         for (Appointment a : live) dayBookings.get(a.getStartAt().atZone(zone()).toLocalDate())[0]++;
         for (Payment p : paid) dayRevenue.merge(dateOf(p), p.getAmount(), BigDecimal::add);
+        for (PosOverlay.PosPayment p : posPaid) dayRevenue.merge(p.paidAt().toLocalDate(), p.amount(), BigDecimal::add);
         pos.byDay(from, to).forEach((d, c) -> { long[] slot = dayBookings.get(d); if (slot != null) slot[0] += c.bookings(); });
         List<DayPoint> byDay = dayBookings.entrySet().stream()
                 .map(e -> new DayPoint(e.getKey(), e.getValue()[0], dayRevenue.getOrDefault(e.getKey(), BigDecimal.ZERO))).toList();
@@ -124,6 +127,7 @@ public class AnalyticsServiceImpl implements AnalyticsService {
         long[] histHours = pos.byHour(from, to);
         for (int h = 0; h < 24; h++) hourCount[h] += histHours[h];
         for (Payment p : paid) { int h = p.getRecordedAt().atZone(zone()).getHour(); hourRev[h] = hourRev[h].add(p.getAmount()); }
+        for (PosOverlay.PosPayment p : posPaid) { int h = p.paidAt().getHour(); hourRev[h] = hourRev[h].add(p.amount()); }
         List<HourPoint> byHour = new ArrayList<>();
         for (int h = 0; h < 24; h++) byHour.add(new HourPoint(h, hourCount[h], hourRev[h]));
         Integer peakHour = byHour.stream().filter(h -> h.bookings() > 0 || h.revenue().signum() > 0)
@@ -137,36 +141,67 @@ public class AnalyticsServiceImpl implements AnalyticsService {
         long[] histWeekdays = pos.byWeekday(from, to);
         for (int w = 1; w <= 7; w++) wdCount[w] += histWeekdays[w];
         for (Payment p : paid) { int w = p.getRecordedAt().atZone(zone()).getDayOfWeek().getValue(); wdRev[w] = wdRev[w].add(p.getAmount()); }
+        for (PosOverlay.PosPayment p : posPaid) { int w = p.paidAt().getDayOfWeek().getValue(); wdRev[w] = wdRev[w].add(p.amount()); }
         List<WeekdayPoint> byWeekday = new ArrayList<>();
         for (int w = 1; w <= 7; w++) byWeekday.add(new WeekdayPoint(w, DayOfWeek.of(w).getDisplayName(TextStyle.FULL, Locale.ENGLISH), wdCount[w], wdRev[w]));
         String peakWeekday = byWeekday.stream().filter(w -> w.bookings() > 0 || w.revenue().signum() > 0)
                 .max(Comparator.comparing((WeekdayPoint w) -> w.revenue()).thenComparingLong(WeekdayPoint::bookings)).map(WeekdayPoint::name).orElse(null);
 
         List<PaymentRow> recent = new ArrayList<>(paid.stream().map(this::row).toList());
+        posPaid.forEach(p -> recent.add(posRow(p)));
+        recent.sort(Comparator.comparing(PaymentRow::recordedAt));
         Collections.reverse(recent);   // newest first
-        return new Overview(from, to, kpis, byDay, byHour, byWeekday, mergeServices(serviceStats(all, paid), pos.byService(from, to)),
-                mergeStaff(staffStats(all, paid), pos.byStylist(from, to)), methodStats(paid),
+        return new Overview(from, to, kpis, byDay, byHour, byWeekday, mergeServices(serviceStats(all, paid), pos.byService(from, to), posPaid),
+                mergeStaff(staffStats(all, paid), pos.byStylist(from, to), posPaid), mergeMethods(methodStats(paid), posPaid),
                 mergeCustomers(topCustomers(all, paid), pos.topCustomers(from, to, 10)), peakHour, peakWeekday, recent.size() > 200 ? recent.subList(0, 200) : recent);
     }
 
     /** Adds the services of appointments imported from the POS (own rows, or onto a catalog row with the same name). */
-    private static List<ServiceStat> mergeServices(List<ServiceStat> live, Map<String, Long> imported) {
+    private static List<ServiceStat> mergeServices(List<ServiceStat> live, Map<String, Long> imported, List<PosOverlay.PosPayment> posPaid) {
         Map<String, ServiceStat> m = new LinkedHashMap<>();
         live.forEach(x -> m.put(x.name(), x));
         imported.forEach((name, n) -> m.merge(name, new ServiceStat(name, "Imported by POS", n, BigDecimal.ZERO),
                 (a, b) -> new ServiceStat(a.name(), a.category(), a.bookings() + b.bookings(), a.revenue())));
+        for (PosOverlay.PosPayment p : posPaid) {
+            m.merge(p.service(), new ServiceStat(p.service(), "Imported by POS", 0, p.amount()),
+                    (a, b) -> new ServiceStat(a.name(), a.category(), a.bookings(), a.revenue().add(b.revenue())));
+        }
         return m.values().stream().sorted(Comparator.comparing(ServiceStat::revenue).reversed()
                 .thenComparing(Comparator.comparingLong(ServiceStat::bookings).reversed()).thenComparing(ServiceStat::name)).toList();
     }
 
     /** Adds the stylists of imported appointments (same name = same row). */
-    private static List<StaffStat> mergeStaff(List<StaffStat> live, Map<String, long[]> imported) {
+    private static List<StaffStat> mergeStaff(List<StaffStat> live, Map<String, long[]> imported, List<PosOverlay.PosPayment> posPaid) {
         Map<String, StaffStat> m = new LinkedHashMap<>();
         live.forEach(x -> m.put(x.name(), x));
         imported.forEach((name, c) -> m.merge(name, new StaffStat(name, c[0], c[1], c[2], BigDecimal.ZERO),
                 (a, b) -> new StaffStat(a.name(), a.bookings() + b.bookings(), a.completed() + b.completed(), a.cancelled() + b.cancelled(), a.revenue())));
+        for (PosOverlay.PosPayment p : posPaid) {
+            if (p.staff() == null) continue;
+            m.merge(p.staff(), new StaffStat(p.staff(), 0, 0, 0, p.amount()),
+                    (a, b) -> new StaffStat(a.name(), a.bookings(), a.completed(), a.cancelled(), a.revenue().add(b.revenue())));
+        }
         return m.values().stream().sorted(Comparator.comparing(StaffStat::revenue).reversed()
                 .thenComparing(Comparator.comparingLong(StaffStat::bookings).reversed()).thenComparing(StaffStat::name)).toList();
+    }
+
+    private static BigDecimal sumPos(List<PosOverlay.PosPayment> ps) {
+        return ps.stream().map(PosOverlay.PosPayment::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private PaymentRow posRow(PosOverlay.PosPayment p) {
+        return new PaymentRow(p.paidAt().atZone(zone()).toOffsetDateTime(), p.invoiceId() == null ? "POS" : "POS-" + p.invoiceId(),
+                p.customer() == null ? "POS customer" : p.customer(), p.phone(), p.service(), p.staff() == null ? "—" : p.staff(), p.method(), p.amount());
+    }
+
+    private static List<MethodStat> mergeMethods(List<MethodStat> live, List<PosOverlay.PosPayment> posPaid) {
+        Map<String, MethodStat> m = new TreeMap<>();
+        live.forEach(x -> m.put(x.method(), x));
+        for (PosOverlay.PosPayment p : posPaid) {
+            m.merge(p.method(), new MethodStat(p.method(), 1, p.amount()),
+                    (a, b) -> new MethodStat(a.method(), a.payments() + b.payments(), a.amount().add(b.amount())));
+        }
+        return new ArrayList<>(m.values());
     }
 
     private static List<CustomerStat> mergeCustomers(List<CustomerStat> live, List<CustomerStat> imported) {
@@ -296,11 +331,15 @@ public class AnalyticsServiceImpl implements AnalyticsService {
         }
         List<PaymentRow> pays = paid.stream().map(this::row).toList();
         PosOverlay.StatusCounts hist = pos.between(date, date);   // appointments imported from the POS on the same day
+        List<PosOverlay.PosPayment> posPaid = pos.payments(date, date);
+        List<PaymentRow> allPays = new ArrayList<>(pays);
+        posPaid.forEach(p -> allPays.add(posRow(p)));
+        allPays.sort(Comparator.comparing(PaymentRow::recordedAt));
         rows.addAll(pos.dailyRows(date));
         rows.sort(Comparator.comparing(DailyRow::time));
         return new DailyReport(date, all.stream().filter(AnalyticsServiceImpl::counts).count() + hist.bookings(),
                 count(all, AppointmentStatus.COMPLETED) + hist.completed(), count(all, AppointmentStatus.CANCELLED) + hist.cancelled(),
-                count(all, AppointmentStatus.NO_SHOW), sum(paid), methodStats(paid),
-                mergeServices(serviceStats(all, paid), pos.byService(date, date)), rows, pays);
+                count(all, AppointmentStatus.NO_SHOW), sum(paid).add(sumPos(posPaid)), mergeMethods(methodStats(paid), posPaid),
+                mergeServices(serviceStats(all, paid), pos.byService(date, date), posPaid), rows, allPays);
     }
 }

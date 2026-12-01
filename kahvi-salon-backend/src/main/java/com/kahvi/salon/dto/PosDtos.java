@@ -48,6 +48,6 @@ public final class PosDtos {
     public record CallSummary(long totalCalls, long distinctNumbers, long withoutNumber, long knownCallers, List<CallHour> byHour) { }
 
     public record ServiceLineRow(long id, String source, LocalTime startTime, LocalTime endTime, String serviceName, String stylistName,
-                                 String customerName, boolean walkin, String status, String invoiceId, String payType,
-                                 BigDecimal payAmount, BigDecimal tipAmount, LocalDateTime paidAt) { }
+                                 String customerName, String phone, boolean walkin, String status, String invoiceId,
+                                 String payType, BigDecimal payAmount, BigDecimal tipAmount, LocalDateTime paidAt, LocalDateTime createdAt) { }
 }

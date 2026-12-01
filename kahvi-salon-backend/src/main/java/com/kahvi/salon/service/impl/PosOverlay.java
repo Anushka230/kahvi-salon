@@ -30,6 +30,10 @@ public class PosOverlay {
         public long all() { return bookings() + cancelled; }
     }
 
+    /** One payment taken from the POS service-line extracts (real recorded amounts and dates; lunch/closed placeholders excluded). */
+    public record PosPayment(java.time.LocalDateTime paidAt, String invoiceId, String customer, String phone, String service,
+                             String staff, String method, BigDecimal amount) { }
+
     private final NamedParameterJdbcTemplate jdbc;
 
     public PosOverlay(NamedParameterJdbcTemplate jdbc) {
@@ -151,5 +155,37 @@ public class PosOverlay {
 
     private static String mask(String phone) {
         return phone == null ? null : phone.length() >= 4 ? "***-***-" + phone.substring(phone.length() - 4) : "***";
+    }
+
+    // -------------------------------------------------------------------------------------- payments
+    /**
+     * One row per POS invoice. The service sheets repeat the invoice's total on every service line, so lines are grouped by
+     * invoice and the amount is counted once. Several services on one invoice are joined; several stylists show as "Multiple stylists".
+     */
+    private static final String INVOICES = "SELECT min(l.paid_at) AS paid_at, l.invoice_id, min(l.customer_name) AS customer, min(l.phone) AS phone, "
+            + "string_agg(DISTINCT l.service_name, ', ' ORDER BY l.service_name) AS service, "
+            + "CASE WHEN count(DISTINCT st.name) = 0 THEN NULL WHEN count(DISTINCT st.name) = 1 THEN min(st.name) ELSE 'Multiple stylists' END AS staff, "
+            + "min(coalesce(l.pay_type, 'UNKNOWN')) AS method, max(l.pay_amount) AS amount "
+            + "FROM pos_service_line l LEFT JOIN pos_stylist st ON st.id = l.stylist_id "
+            + "WHERE l.pay_amount IS NOT NULL AND l.paid_at IS NOT NULL AND l.invoice_id IS NOT NULL AND NOT l.is_blocked GROUP BY l.invoice_id";
+
+    private static PosPayment payment(java.sql.ResultSet rs) throws java.sql.SQLException {
+        return new PosPayment(rs.getTimestamp(1).toLocalDateTime(), rs.getString(2), rs.getString(3), mask(rs.getString(4)), rs.getString(5),
+                rs.getString(6), rs.getString(7), rs.getBigDecimal(8));
+    }
+
+    /** Invoices paid inside the range, oldest first (the extracts hold only a few hundred lines in total). */
+    public List<PosPayment> payments(LocalDate from, LocalDate to) {
+        return jdbc.query("SELECT * FROM (" + INVOICES + ") i WHERE i.paid_at >= :from AND i.paid_at < :to ORDER BY i.paid_at, i.invoice_id",
+                new MapSqlParameterSource("from", from.atStartOfDay()).addValue("to", to.plusDays(1).atStartOfDay()), (rs, n) -> payment(rs));
+    }
+
+    public BigDecimal paymentsTotal() {
+        BigDecimal t = jdbc.queryForObject("SELECT coalesce(sum(i.amount), 0) FROM (" + INVOICES + ") i", new MapSqlParameterSource(), BigDecimal.class);
+        return t == null ? BigDecimal.ZERO : t;
+    }
+
+    public BigDecimal paymentsOn(LocalDate day) {
+        return payments(day, day).stream().map(PosPayment::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 }

@@ -293,13 +293,13 @@ public class PosReportServiceImpl implements PosReportService {
         if (f.status() != null) { c.add("l.status = :status"); p.addValue("status", f.status()); }
         if (!includeBlocked) c.add("NOT l.is_blocked");
         String where = c.isEmpty() ? "" : " WHERE " + String.join(" AND ", c);
-        return page("SELECT l.id, l.source, l.start_time, l.end_time, l.service_name, st.name AS stylist, l.customer_name, l.is_walkin, l.status, "
-                        + "l.invoice_id, l.pay_type, l.pay_amount, l.tip_amount, l.paid_at",
+        return page("SELECT l.id, l.source, l.start_time, l.end_time, l.service_name, st.name AS stylist, l.customer_name, l.phone, l.is_walkin, l.status, "
+                        + "l.invoice_id, l.pay_type, l.pay_amount, l.tip_amount, l.paid_at, l.created_at_pos",
                 "FROM pos_service_line l LEFT JOIN pos_stylist st ON st.id = l.stylist_id" + where, p,
                 "coalesce(l.paid_at, l.created_at_pos) DESC NULLS LAST, l.id", page, size,
                 (rs, i) -> new ServiceLineRow(rs.getLong("id"), rs.getString("source"), time(rs, "start_time"), time(rs, "end_time"),
-                        rs.getString("service_name"), rs.getString("stylist"), rs.getString("customer_name"), rs.getBoolean("is_walkin"),
-                        rs.getString("status"), rs.getString("invoice_id"), rs.getString("pay_type"),
-                        rs.getBigDecimal("pay_amount"), rs.getBigDecimal("tip_amount"), ts(rs, "paid_at")));
+                        rs.getString("service_name"), rs.getString("stylist"), rs.getString("customer_name"), rs.getString("phone"),
+                        rs.getBoolean("is_walkin"), rs.getString("status"), rs.getString("invoice_id"), rs.getString("pay_type"),
+                        rs.getBigDecimal("pay_amount"), rs.getBigDecimal("tip_amount"), ts(rs, "paid_at"), ts(rs, "created_at_pos")));
     }
 }

@@ -35,7 +35,7 @@ import psycopg
 # Spelling variants that are known to be the same person. Deliberately explicit: never fuzzy-merge people.
 STYLIST_ALIASES = {"Fabiola Gonzales": "Fabiola Gonzalez"}
 VALID_STATUSES = {"Close", "Open", "Progress", "Cancel"}
-BLOCKED_NAME = re.compile(r"^\s*\*|CLOSED|^[\W_]*$", re.IGNORECASE)   # "*** LUNCH ***", "4TH OF JULY! CLOSED", "."
+BLOCKED_NAME = re.compile(r"^\s*\*|CLOSED|LUNCH|BREAK|HOLIDAY|^[\W_]*$", re.IGNORECASE)   # "*** LUNCH ***", "BREAKFAST BREAK", "4TH OF JULY! CLOSED", "."
 
 LINE_SOURCES = {
     "SERVICES_BY_STYLIST": "KahviSalonServicesForDateByStylist.xlsx",

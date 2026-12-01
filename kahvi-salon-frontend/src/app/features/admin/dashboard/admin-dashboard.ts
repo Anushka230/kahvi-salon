@@ -6,6 +6,7 @@ import { AnCalendarMonth, AnDailyReport, AnHour, AnOverview, DashboardSummary } 
 import { AdminApi } from '../../../core/services/admin-api.service';
 import { problemMessage } from '../../../core/util/errors';
 import { addDaysIso, formatClock, formatPrice, todayInSalon } from '../../../core/util/format';
+import { PosSheet } from '../pos/pos-sheet';
 
 type Metric = 'revenue' | 'bookings';
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -16,7 +17,7 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
  */
 @Component({
   selector: 'app-admin-dashboard',
-  imports: [RouterLink, FormsModule],
+  imports: [RouterLink, FormsModule, PosSheet],
   templateUrl: './admin-dashboard.html',
 })
 export class AdminDashboard {
@@ -38,7 +39,21 @@ export class AdminDashboard {
   protected readonly selectedDate = signal(this.today);
   protected readonly hourMetric = signal<Metric>('revenue');
 
+  /** Years that have bookings (from the first imported appointment to the current year), newest first. */
+  protected readonly years = signal<number[]>([]);
+  protected readonly salesYear = signal('');
+
   constructor() {
+    this.api.posMeta().subscribe({
+      next: (m) => {
+        const lo = Number((m.firstAppointmentDate ?? '').slice(0, 4)) || Number(this.today.slice(0, 4));
+        const hi = Math.max(Number((m.lastAppointmentDate ?? '').slice(0, 4)) || lo, Number(this.today.slice(0, 4)));
+        const out: number[] = [];
+        for (let y = hi; y >= lo; y--) out.push(y);
+        this.years.set(out);
+      },
+      error: () => undefined,   // the year pickers simply stay empty if the history is unavailable
+    });
     this.api.dashboard().subscribe({ next: (s) => this.summary.set(s), error: (e: unknown) => this.error.set(problemMessage(e)) });
     this.loadOverview();
     this.loadCalendar();
@@ -73,6 +88,22 @@ export class AdminDashboard {
     const d = new Date(Date.UTC(y, m - 1 + delta, 1));
     this.month.set(d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0'));
     this.loadCalendar();
+  }
+
+  /** Jump the bookings calendar to the same month of another year. */
+  protected pickYear(year: string): void {
+    if (!year) return;
+    this.month.set(year + '-' + this.month().slice(5));
+    this.loadCalendar();
+  }
+
+  /** Show sales & performance for one whole calendar year. */
+  protected pickSalesYear(year: string): void {
+    this.salesYear.set(year);
+    if (!year) return;
+    this.from = year + '-01-01';
+    this.to = year + '-12-31';
+    this.loadOverview();
   }
 
   protected pickDay(iso: string): void { this.selectedDate.set(iso); this.loadDaily(); }

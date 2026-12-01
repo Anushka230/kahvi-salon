@@ -210,8 +210,8 @@ export interface PosCallRow { calledAt: string; line: string; phone: string; cal
 export interface PosCallSummary { totalCalls: number; distinctNumbers: number; withoutNumber: number; knownCallers: number; byHour: { hour: number; calls: number }[]; }
 export interface PosServiceLineRow {
   id: number; source: string; startTime: string | null; endTime: string | null; serviceName: string; stylistName: string | null;
-  customerName: string | null; walkin: boolean; status: PosStatus; invoiceId: string | null; payType: string | null;
-  payAmount: number | null; tipAmount: number | null; paidAt: string | null;
+  customerName: string | null; phone: string | null; walkin: boolean; status: PosStatus; invoiceId: string | null; payType: string | null;
+  payAmount: number | null; tipAmount: number | null; paidAt: string | null; createdAt: string | null;
 }
 /** Date scope + filters shared by every POS panel. Only one of date / month is ever set. */
-export interface PosFilter { date?: string; month?: string; stylistId?: number; }
+export interface PosFilter { date?: string; month?: string; from?: string; to?: string; stylistId?: number; }

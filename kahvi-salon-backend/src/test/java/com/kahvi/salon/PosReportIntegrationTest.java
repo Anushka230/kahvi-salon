@@ -40,6 +40,14 @@ class PosReportIntegrationTest extends AbstractIntegrationTest {
         jdbc.update("INSERT INTO pos_call_log (called_at, line, phone, caller_name, batch_id) VALUES ('2024-03-05 09:00','1','6305551234','JANE',1)");
         jdbc.update("INSERT INTO pos_call_log (called_at, line, phone, phone_label, batch_id) VALUES "
                 + "('2024-03-05 09:05','1',NULL,'PRIVATE',1), ('2024-04-09 09:00','1','7085550000',NULL,1)");
+        // POS service-line extract: two paid lines in March, plus a lunch placeholder with a token amount that must never count as revenue
+        jdbc.update("INSERT INTO pos_service_line (natural_key, source, start_time, end_time, service_name, stylist_id, customer_name, phone, is_walkin, "
+                + "is_blocked, status, invoice_id, pay_type, pay_amount, paid_at, created_at_pos, batch_id) VALUES "
+                + "(repeat('1',64),'SERVICES_BY_STYLIST','09:00','09:30','Color',1,'JANE DOE','6305551234',false,false,'Close','INV1','VISA',41,'2024-03-05 12:00','2024-03-01 10:00',1),"
+                + "(repeat('2',64),'SERVICES_BY_STYLIST','10:00','10:30','Haircut',2,'JANE DOE','6305551234',false,false,'Close','INV2','AMEX',30,'2024-03-06 15:00','2024-03-02 10:00',1),"
+                + "(repeat('3',64),'SERVICES_BY_HOUR','11:00','11:30','Finish',1,'*** LUNCH ***',NULL,false,true,'Close','INV3','VISA',1,'2024-03-07 11:00','2024-03-02 10:00',1),"
+                // the sheets repeat an invoice's total on every service line: INV1 again for a second service must not double the 41
+                + "(repeat('4',64),'SERVICES_BY_HOUR','09:30','10:00','Finish',1,'JANE DOE','6305551234',false,false,'Close','INV1','VISA',41,'2024-03-05 12:00','2024-03-01 10:00',1)");
         var res = mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"email\":\"it-admin@kahvi.test\",\"password\":\"Integration-Test-Pass-1\"}")).andExpect(status().isOk()).andReturn();
         token = "Bearer " + json.readTree(res.getResponse().getContentAsString()).get("token").asText();
@@ -57,7 +65,7 @@ class PosReportIntegrationTest extends AbstractIntegrationTest {
         JsonNode summary = fetch("/api/admin/dashboard/summary");
         assertThat(summary.get("totalAppointments").asLong()).isGreaterThanOrEqualTo(4);
         assertThat(summary.get("completedAppointments").asLong()).isGreaterThanOrEqualTo(3);
-        assertThat(summary.get("revenue").decimalValue()).isEqualByComparingTo("0");
+        assertThat(summary.get("revenue").decimalValue()).isEqualByComparingTo("71");   // invoices INV1 (41, repeated on two lines) + INV2 (30); the lunch line is excluded
 
         // analytics for March 2024: #1 and #3 count as bookings, #2 is cancelled, revenue stays 0
         JsonNode o = fetch("/api/admin/dashboard/analytics?from=2024-03-01&to=2024-03-31");
@@ -65,7 +73,11 @@ class PosReportIntegrationTest extends AbstractIntegrationTest {
         assertThat(o.get("kpis").get("completed").asInt()).isEqualTo(2);
         assertThat(o.get("kpis").get("cancelled").asInt()).isEqualTo(1);
         assertThat(o.get("kpis").get("uniqueCustomers").asInt()).isEqualTo(1);
-        assertThat(o.get("kpis").get("revenue").decimalValue()).isEqualByComparingTo("0");
+        assertThat(o.get("kpis").get("revenue").decimalValue()).isEqualByComparingTo("71");
+        assertThat(o.get("kpis").get("payments").asInt()).isEqualTo(2);
+        assertThat(o.get("paymentMethods").toString()).contains("VISA").contains("AMEX");
+        assertThat(o.get("payments")).hasSize(2);
+        assertThat(o.get("payments").get(0).get("reference").asText()).startsWith("POS-");
         assertThat(o.get("byHour").get(10).get("bookings").asInt()).isEqualTo(2);        // #1 at 10:30 and #3 at 10:00
         assertThat(o.get("staff").toString()).contains("Ann").contains("Bea");
         assertThat(o.get("services").toString()).contains("Imported by POS").contains("Haircut");
@@ -76,6 +88,7 @@ class PosReportIntegrationTest extends AbstractIntegrationTest {
         assertThat(cal.get("days").get(4).get("cancelled").asInt()).isEqualTo(1);
         JsonNode day = fetch("/api/admin/dashboard/daily?date=2024-03-05");
         assertThat(day.get("rows")).hasSize(2);
+        assertThat(day.get("revenue").decimalValue()).isEqualByComparingTo("41");        // the 41 paid on 5 March
         assertThat(day.get("rows").get(0).get("reference").asText()).startsWith("POS-");
     }
 

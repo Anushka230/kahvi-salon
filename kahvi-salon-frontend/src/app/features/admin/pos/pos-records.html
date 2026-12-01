@@ -71,16 +71,17 @@
         </tbody>
       }
       @case ('lines') {
-        <thead><tr><th>Paid / created</th><th>Time</th><th>Service</th><th>Stylist</th><th>Customer</th><th>Status</th><th>Invoice</th><th>Paid</th><th>Tip</th></tr></thead>
+        <thead><tr><th>Start</th><th>End</th><th>Service</th><th>Stylist</th><th>Customer</th><th>Phone</th><th>Walk-in</th><th>Status</th><th>Invoice</th><th>Pay type</th><th>Pay amount</th><th>Tip</th><th>Paid on</th><th>Booked on</th></tr></thead>
         <tbody>
           @for (l of lines()?.content; track l.id) {
             <tr>
-              <td>{{ stamp(l.paidAt) }}</td><td>{{ clock(l.startTime) }}</td><td>{{ l.serviceName }}</td><td>{{ l.stylistName || '—' }}</td>
-              <td>{{ l.customerName || '—' }}{{ l.walkin ? ' (walk-in)' : '' }}</td>
+              <td>{{ clock(l.startTime) }}</td><td>{{ clock(l.endTime) }}</td><td>{{ l.serviceName }}</td><td>{{ l.stylistName || '—' }}</td>
+              <td>{{ l.customerName || '—' }}</td><td>{{ l.phone || '—' }}</td><td>{{ l.walkin ? 'Yes' : 'No' }}</td>
               <td><span class="badge badge--{{ statusClass(l.status) }}">{{ statusLabel(l.status) }}</span></td>
-              <td>{{ l.invoiceId || '—' }}</td><td>{{ money(l.payAmount) }}{{ l.payType ? ' ' + l.payType : '' }}</td><td>{{ money(l.tipAmount) }}</td>
+              <td>{{ l.invoiceId || '—' }}</td><td>{{ l.payType || '—' }}</td><td>{{ money(l.payAmount) }}</td><td>{{ money(l.tipAmount) }}</td>
+              <td>{{ stamp(l.paidAt) }}</td><td>{{ stamp(l.createdAt) }}</td>
             </tr>
-          } @empty { <tr><td colspan="9" class="center muted">{{ loading() ? 'Loading…' : 'No lines match.' }}</td></tr> }
+          } @empty { <tr><td colspan="14" class="center muted">{{ loading() ? 'Loading…' : 'No lines match.' }}</td></tr> }
         </tbody>
       }
     }
@@ -98,7 +99,7 @@
   }
 </div>
 @if (tab() === 'lines') {
-  <p class="muted mt-1">These come from three small POS extracts (by stylist, by hour, by customer) and include the only payment details in the exports. They are samples, so adding them up does not give the salon's revenue. Lunch and closed-day placeholders are hidden.</p>
+  <p class="muted mt-1">Rows from the by-stylist, by-hour and by-customer POS sheets, imported by POS. Their payments are counted in the dashboard revenue above. Lunch and closed-day placeholders are hidden.</p>
 }
 
 @if (detail(); as d) {
