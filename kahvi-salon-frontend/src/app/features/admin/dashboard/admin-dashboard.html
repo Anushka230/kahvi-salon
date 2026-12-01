@@ -130,6 +130,8 @@
       <div class="stat"><div class="stat__label">Returning</div><div class="stat__value">{{ o.kpis.returningCustomers }}</div></div>
     </div>
 
+    <app-analytics-charts [overview]="o" />
+
     <div class="dash-row mt-2">
       <h3>Which time and day sell the most</h3>
       <div class="dash-nav">

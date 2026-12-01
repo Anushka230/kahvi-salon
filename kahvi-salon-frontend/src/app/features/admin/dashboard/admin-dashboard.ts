@@ -7,6 +7,7 @@ import { AdminApi } from '../../../core/services/admin-api.service';
 import { problemMessage } from '../../../core/util/errors';
 import { addDaysIso, formatClock, formatPrice, todayInSalon } from '../../../core/util/format';
 import { PosSheet } from '../pos/pos-sheet';
+import { AnalyticsCharts } from './analytics-charts';
 
 type Metric = 'revenue' | 'bookings';
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -17,7 +18,7 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
  */
 @Component({
   selector: 'app-admin-dashboard',
-  imports: [RouterLink, FormsModule, PosSheet],
+  imports: [RouterLink, FormsModule, PosSheet, AnalyticsCharts],
   templateUrl: './admin-dashboard.html',
 })
 export class AdminDashboard {
