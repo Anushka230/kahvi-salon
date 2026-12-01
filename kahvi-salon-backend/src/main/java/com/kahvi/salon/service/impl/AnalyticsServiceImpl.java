@@ -29,7 +29,8 @@ import java.util.stream.Collectors;
 @Transactional(readOnly = true)
 public class AnalyticsServiceImpl implements AnalyticsService {
 
-    private static final int MAX_DAYS = 366;
+    /** Longest period one analytics call covers. Large enough for the imported history (2015 onward) to be shown as "All time". */
+    private static final int MAX_DAYS = 6_000;
 
     private final AppointmentRepository appointments;
     private final com.kahvi.salon.repository.StaffRepository staffRepo;
@@ -80,7 +81,7 @@ public class AnalyticsServiceImpl implements AnalyticsService {
         if (to == null) to = today;
         if (from == null) from = to.minusDays(29);
         if (from.isAfter(to)) throw new BusinessRuleException("The start date must be on or before the end date.");
-        if (java.time.temporal.ChronoUnit.DAYS.between(from, to) >= MAX_DAYS) throw new BusinessRuleException("Please choose a period of at most one year.");
+        if (java.time.temporal.ChronoUnit.DAYS.between(from, to) >= MAX_DAYS) throw new BusinessRuleException("Please choose a period of at most 16 years.");
 
         List<Appointment> all = load(from, to);               // bookings: by appointment date
         List<Payment> paid = collected(from, to);              // revenue: money collected, by the day/hour it was recorded

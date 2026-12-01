@@ -48,8 +48,8 @@ export class AdminDashboard {
   protected readonly loading = signal(true);
 
   // ---- global date filter
-  protected readonly preset = signal<Preset>('30');
-  protected readonly from = signal(addDaysIso(this.today, -29));
+  protected readonly preset = signal<Preset>('all');   // the imported history goes back to 2015, so start with everything
+  protected readonly from = signal('2015-01-01');
   protected readonly to = signal(this.today);
   protected readonly year = signal('');
   protected readonly years = signal<number[]>([]);

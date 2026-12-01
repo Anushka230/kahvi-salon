@@ -34,7 +34,7 @@ type SortKey = 'recordedAt' | 'customerName' | 'service' | 'staff' | 'method' | 
     <div class="table-wrap"><table class="data">
       <thead><tr>
         @for (c of cols; track c.key) { <th><button type="button" class="th-btn" (click)="sortBy(c.key)">{{ c.label }}@if (sort() === c.key) { <span aria-hidden="true">{{ dir() === 1 ? ' ▲' : ' ▼' }}</span> }</button></th> }
-        <th>Start</th><th>End</th><th>Status</th><th>Walk-in</th><th class="num">Tip</th><th>Booked on</th><th></th>
+        <th>Source</th><th>Start</th><th>End</th><th>Status</th><th>Walk-in</th><th class="num">Tip</th><th>Booked on</th><th></th>
       </tr></thead>
       <tbody>
         @for (p of visible(); track p.reference + p.recordedAt) {
@@ -45,7 +45,8 @@ type SortKey = 'recordedAt' | 'customerName' | 'service' | 'staff' | 'method' | 
             <td>{{ p.staff || '-' }}</td>
             <td>{{ p.method }}</td>
             <td class="num">{{ p.amount ? money(p.amount) : '-' }}</td>
-            <td>{{ p.reference }} @if (isPos(p)) { <span class="badge badge--pos" title="Imported from the POS Excel sheets">Imported by POS</span> }</td>
+            <td>{{ p.reference }}</td>
+            <td><span class="badge" [class.badge--pos]="isPos(p)">{{ isPos(p) ? 'Imported by POS' : 'This system' }}</span></td>
             <td>{{ clock(p.startTime) }}</td><td>{{ clock(p.endTime) }}</td>
             <td>@if (p.status) { <span class="badge badge--{{ p.status }}">{{ statusText(p.status) }}</span> } @else { - }</td>
             <td>{{ p.walkin === null ? '-' : p.walkin ? 'Yes' : 'No' }}</td>
@@ -54,7 +55,7 @@ type SortKey = 'recordedAt' | 'customerName' | 'service' | 'staff' | 'method' | 
             <td><button type="button" class="link-btn" (click)="toggle(p)">{{ open() === key(p) ? 'Hide' : 'Details' }}</button></td>
           </tr>
           @if (open() === key(p)) {
-            <tr class="detail-row"><td colspan="14">
+            <tr class="detail-row"><td colspan="15">
               <dl class="detail">
                 <div><dt>Customer</dt><dd>{{ p.customerName }}</dd></div>
                 <div><dt>Phone</dt><dd>{{ p.phone || '-' }}</dd></div>
@@ -74,7 +75,7 @@ type SortKey = 'recordedAt' | 'customerName' | 'service' | 'staff' | 'method' | 
               </dl>
             </td></tr>
           }
-        } @empty { <tr><td colspan="14" class="center muted">No payments match.</td></tr> }
+        } @empty { <tr><td colspan="15" class="center muted">No payments match.</td></tr> }
       </tbody>
     </table></div>
     <div class="pager">

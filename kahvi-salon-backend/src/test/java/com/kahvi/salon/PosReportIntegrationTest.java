@@ -82,6 +82,12 @@ class PosReportIntegrationTest extends AbstractIntegrationTest {
         assertThat(o.get("staff").toString()).contains("Ann").contains("Bea");
         assertThat(o.get("services").toString()).contains("Imported by POS").contains("Haircut");
 
+        // "All time": the whole imported history (2015 onward) in one call, same totals as the March slice (nothing else is recorded)
+        JsonNode all = fetch("/api/admin/dashboard/analytics?from=2015-01-01&to=2026-12-01");
+        assertThat(all.get("kpis").get("revenue").decimalValue()).isEqualByComparingTo("71");
+        assertThat(all.get("kpis").get("bookings").asInt()).isEqualTo(3);   // #1, #3, #4 (the cancelled one is counted separately)
+        assertThat(all.get("kpis").get("cancelled").asInt()).isEqualTo(1);
+
         // calendar and daily report for the same period
         JsonNode cal = fetch("/api/admin/dashboard/calendar?month=2024-03");
         assertThat(cal.get("days").get(4).get("total").asInt()).isEqualTo(1);             // 5 March: #1 counts, #2 is cancelled

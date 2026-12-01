@@ -1,6 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 
-import { PosImportBatch, PosImportPreview, PosImportResult } from '../../../core/models/api.models';
+import { PosImportBatch, PosMeta, PosImportPreview, PosImportResult } from '../../../core/models/api.models';
 import { AdminApi } from '../../../core/services/admin-api.service';
 import { problemMessage } from '../../../core/util/errors';
 import { downloadCsv, shortDate } from '../../../core/util/export';
@@ -104,6 +104,20 @@ const LABEL: Record<State, string> = {
     }
 
     <section class="panel">
+      <div class="dash-row"><h2>Data stored in the database</h2><span class="muted">Counted live from the imported-history tables</span></div>
+      @if (stored(); as m) {
+        <div class="mini-stats">
+          <div><span>Appointments</span><strong>{{ m.appointments }}</strong></div>
+          <div><span>Customers</span><strong>{{ m.customers }}</strong></div>
+          <div><span>Call records</span><strong>{{ m.calls }}</strong></div>
+          <div><span>Service lines</span><strong>{{ m.serviceLines }}</strong></div>
+          <div><span>Appointments from</span><strong class="fdate">{{ m.firstAppointmentDate ? day(m.firstAppointmentDate) : '-' }}</strong></div>
+          <div><span>Appointments to</span><strong class="fdate">{{ m.lastAppointmentDate ? day(m.lastAppointmentDate) : '-' }}</strong></div>
+        </div>
+      } @else { <p class="muted">Loading…</p> }
+    </section>
+
+    <section class="panel">
       <div class="dash-row"><h2>Import history</h2>
         <div class="dash-nav"><button class="btn btn--outline btn--sm" type="button" (click)="loadHistory()">Refresh</button><button class="btn btn--dark btn--sm" type="button" [disabled]="!history().length" (click)="exportHistory()">Export CSV</button></div>
       </div>
@@ -150,6 +164,7 @@ export class ExcelImport {
   protected readonly history = signal<PosImportBatch[]>([]);
   protected readonly historyLoaded = signal(false);
   protected readonly historyError = signal<string | null>(null);
+  protected readonly stored = signal<PosMeta | null>(null);
 
   protected readonly readyItems = computed(() => this.items().filter((i) => i.state === 'ready'));
   protected readonly busy = computed(() => this.items().some((i) => i.state === 'uploading' || i.state === 'importing'));
@@ -160,6 +175,8 @@ export class ExcelImport {
   });
 
   constructor() { this.loadHistory(); }
+
+  private loadStored(): void { this.api.posMeta().subscribe({ next: (m) => this.stored.set(m), error: () => undefined }); }
 
   protected label(s: State): string { return LABEL[s]; }
   protected size(n: number): string { return n >= 1_048_576 ? (n / 1_048_576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
@@ -241,6 +258,7 @@ export class ExcelImport {
 
   // ---------------------------------------------------------------- history
   protected loadHistory(): void {
+    this.loadStored();
     this.api.posImports().subscribe({
       next: (h) => { this.history.set(h); this.historyLoaded.set(true); this.historyError.set(null); },
       error: (e: unknown) => { this.historyLoaded.set(true); this.historyError.set(problemMessage(e)); },
