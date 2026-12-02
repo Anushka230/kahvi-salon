@@ -21,12 +21,14 @@ public class DashboardServiceImpl implements DashboardService {
     private final PaymentRepository payments;
     private final SalonProperties props;
     private final Clock clock;
+    private final PosOverlay pos;
 
-    public DashboardServiceImpl(AppointmentRepository appointments, PaymentRepository payments, SalonProperties props, Clock clock) {
+    public DashboardServiceImpl(AppointmentRepository appointments, PaymentRepository payments, SalonProperties props, Clock clock, PosOverlay pos) {
         this.appointments = appointments;
         this.payments = payments;
         this.props = props;
         this.clock = clock;
+        this.pos = pos;
     }
 
     @Override
@@ -35,16 +37,19 @@ public class DashboardServiceImpl implements DashboardService {
         LocalDate today = LocalDate.now(clock.withZone(props.timezone()));
         Instant dayStart = today.atStartOfDay(props.timezone()).toInstant();
         Instant dayEnd = today.plusDays(1).atStartOfDay(props.timezone()).toInstant();
+        // Appointments imported from the POS are added to the counts (never to revenue: the exports hold no payments for them).
+        PosOverlay.StatusCounts history = pos.total();
+        PosOverlay.StatusCounts historyToday = pos.between(today, today);
         return new DashboardSummary(
-                appointments.count(),
-                appointments.countByStartAtGreaterThanEqualAndStartAtLessThan(dayStart, dayEnd),
-                appointments.countByStatusInAndStartAtGreaterThanEqual(AppointmentStatus.ACTIVE, now),
-                appointments.countByStatus(AppointmentStatus.PENDING),
-                appointments.countByStatus(AppointmentStatus.CANCELLED),
-                appointments.countByStatus(AppointmentStatus.COMPLETED),
+                appointments.count() + history.all(),
+                appointments.countByStartAtGreaterThanEqualAndStartAtLessThan(dayStart, dayEnd) + historyToday.all(),
+                appointments.countByStatusInAndStartAtGreaterThanEqual(AppointmentStatus.ACTIVE, now) + pos.upcomingFrom(today),
+                appointments.countByStatus(AppointmentStatus.PENDING) + history.pending(),
+                appointments.countByStatus(AppointmentStatus.CANCELLED) + history.cancelled(),
+                appointments.countByStatus(AppointmentStatus.COMPLETED) + history.completed(),
                 appointments.countByStatus(AppointmentStatus.NO_SHOW),
-                payments.totalRevenue(),   // only actually recorded payments; never estimated from prices
+                payments.totalRevenue().add(pos.paymentsTotal()),   // + payments imported from the POS extracts   // only actually recorded payments; never estimated from prices
                 appointments.countByCreatedAtGreaterThanEqualAndCreatedAtLessThan(dayStart, dayEnd),   // bookings made today
-                payments.sumBetween(dayStart, dayEnd));   // money collected today
+                payments.sumBetween(dayStart, dayEnd).add(pos.paymentsOn(today)));   // money collected today
     }
 }

@@ -5,7 +5,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   AdminAppointment, AdminNotifySettings, AppointmentStatus, CustomerDetail, CustomerSummary, NotificationFeed, BookingSettings, BusinessHours, Category, ContactMessage, ContactSettings,
-  AnCalendarMonth, AnDailyReport, AnOverview, DashboardSummary, GalleryCategory, GalleryPhoto, Holiday, Page, Review, ServiceItem, SmsLog, SmsSettings, StaffMember,
+  AnCalendarMonth, AnDailyReport, AnOverview, DashboardSummary, GalleryCategory, GalleryPhoto, Holiday, Page, Review, ServiceItem, SmsLog, SmsSettings, StaffMember, PosAppointmentRow, PosCallRow, PosCallSummary, PosCustomerDetail, PosCustomerRow, PosFilter, PosHourStat, PosImportBatch, PosImportPreview, PosImportResult, PosMeta, PosPeriodStat, PosServiceLineRow, PosStylistStat, PosSummary,
 } from '../models/api.models';
 
 export interface AppointmentFilter {
@@ -27,6 +27,34 @@ export class AdminApi {
   dailyReport(date: string): Observable<AnDailyReport> { return this.http.get<AnDailyReport>(this.base + '/dashboard/daily', { params: { date } }); }
 
   dashboard(): Observable<DashboardSummary> { return this.http.get<DashboardSummary>(this.base + '/dashboard/summary'); }
+
+  // imported POS history (reports)
+  private posParams(f: PosFilter, extra: Record<string, string | number | boolean | undefined> = {}): HttpParams {
+    let params = new HttpParams();
+    for (const [k, v] of Object.entries({ ...f, ...extra })) {
+      if (v !== undefined && v !== null && v !== '') params = params.set(k, String(v));
+    }
+    return params;
+  }
+  posMeta(): Observable<PosMeta> { return this.http.get<PosMeta>(this.base + '/pos/meta'); }
+  posSummary(f: PosFilter): Observable<PosSummary> { return this.http.get<PosSummary>(this.base + '/pos/summary', { params: this.posParams(f) }); }
+  posByStylist(f: PosFilter): Observable<PosStylistStat[]> { return this.http.get<PosStylistStat[]>(this.base + '/pos/by-stylist', { params: this.posParams(f) }); }
+  posByHour(f: PosFilter): Observable<PosHourStat[]> { return this.http.get<PosHourStat[]>(this.base + '/pos/by-hour', { params: this.posParams(f) }); }
+  posReport(f: PosFilter, granularity: 'DAY' | 'MONTH'): Observable<PosPeriodStat[]> { return this.http.get<PosPeriodStat[]>(this.base + '/pos/report', { params: this.posParams(f, { granularity }) }); }
+  posAppointments(f: PosFilter, q: string, page: number): Observable<Page<PosAppointmentRow>> { return this.http.get<Page<PosAppointmentRow>>(this.base + '/pos/appointments', { params: this.posParams(f, { q, page, size: 15 }) }); }
+  posCustomers(f: PosFilter, q: string, page: number): Observable<Page<PosCustomerRow>> { return this.http.get<Page<PosCustomerRow>>(this.base + '/pos/customers', { params: this.posParams(f, { q, page, size: 15 }) }); }
+  posCustomer(id: number): Observable<PosCustomerDetail> { return this.http.get<PosCustomerDetail>(this.base + '/pos/customers/' + id); }
+  posCalls(f: PosFilter, q: string, page: number): Observable<Page<PosCallRow>> { return this.http.get<Page<PosCallRow>>(this.base + '/pos/calls', { params: this.posParams({ date: f.date, month: f.month }, { q, page, size: 15 }) }); }
+  posCallSummary(f: PosFilter): Observable<PosCallSummary> { return this.http.get<PosCallSummary>(this.base + '/pos/calls/summary', { params: this.posParams({ date: f.date, month: f.month }) }); }
+  posServiceLines(f: PosFilter, page: number, size = 15, q = ''): Observable<Page<PosServiceLineRow>> { return this.http.get<Page<PosServiceLineRow>>(this.base + '/pos/service-lines', { params: this.posParams(f, { page, size, q }) }); }
+  posImportPreview(file: File): Observable<PosImportPreview> {
+    const body = new FormData();
+    body.append('file', file, file.name);
+    return this.http.post<PosImportPreview>(this.base + '/pos/import/preview', body);
+  }
+  posImportConfirm(jobId: string): Observable<PosImportResult> { return this.http.post<PosImportResult>(this.base + '/pos/import/' + jobId + '/confirm', {}); }
+  posImportCancel(jobId: string): Observable<void> { return this.http.delete<void>(this.base + '/pos/import/' + jobId); }
+  posImports(): Observable<PosImportBatch[]> { return this.http.get<PosImportBatch[]>(this.base + '/pos/imports'); }
 
   // appointments
   appointments(f: AppointmentFilter): Observable<Page<AdminAppointment>> {

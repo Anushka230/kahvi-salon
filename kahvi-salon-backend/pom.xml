@@ -22,6 +22,7 @@
         <jjwt.version>0.12.6</jjwt.version>
         <twilio.version>10.6.0</twilio.version>
         <stripe.version>34.2.0</stripe.version>
+        <poi.version>5.4.0</poi.version>
     </properties>
 
     <dependencies>
@@ -104,6 +105,23 @@
             <groupId>com.stripe</groupId>
             <artifactId>stripe-java</artifactId>
             <version>${stripe.version}</version>
+        </dependency>
+
+        <!-- Excel import (.xlsx streamed, .xls via HSSF) -->
+        <dependency>
+            <groupId>org.apache.poi</groupId>
+            <artifactId>poi-ooxml</artifactId>
+            <version>${poi.version}</version>
+        </dependency>
+        <dependency><!-- POI 5.4 needs commons-io 2.18+; pinned so no older transitive copy wins -->
+            <groupId>commons-io</groupId>
+            <artifactId>commons-io</artifactId>
+            <version>2.18.0</version>
+        </dependency>
+        <dependency>
+            <groupId>com.github.pjfanning</groupId>
+            <artifactId>excel-streaming-reader</artifactId>
+            <version>5.0.3</version>
         </dependency>
 
         <dependency>

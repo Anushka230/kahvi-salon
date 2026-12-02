@@ -9,13 +9,14 @@ import { PublicApi } from '../../../core/services/public-api.service';
 import { problemMessage } from '../../../core/util/errors';
 import { formatPrice, formatSalonDate, formatSalonDateTime, formatSalonTime, paidViaLabel, paymentSummary, todayInSalon } from '../../../core/util/format';
 import { Alert } from '../../../shared/components/alert';
+import { PosHistory } from '../pos/pos-history';
 
 type DialogKind = 'detail' | 'cancel' | 'complete' | 'reschedule';
 export const STATUSES: AppointmentStatus[] = ['PENDING', 'CONFIRMED', 'COMPLETED', 'CANCELLED', 'NO_SHOW'];
 
 @Component({
   selector: 'app-admin-appointments',
-  imports: [ReactiveFormsModule, FormsModule, Alert],
+  imports: [ReactiveFormsModule, FormsModule, Alert, PosHistory],
   templateUrl: './admin-appointments.html',
 })
 export class AdminAppointments implements OnInit {

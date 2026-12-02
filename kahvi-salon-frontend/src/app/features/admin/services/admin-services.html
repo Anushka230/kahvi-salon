@@ -5,9 +5,9 @@
 
 <div class="table-wrap mt-1">
   <table class="data">
-    <thead><tr><th></th><th>Service</th><th>Category</th><th>Duration</th><th>Price</th><th>Status</th><th>Actions</th></tr></thead>
+    <thead><tr><th></th><th>Service</th><th>Category</th><th>Duration</th><th>Price</th><th class="num">Bookings</th><th class="num">Revenue</th><th>Status</th><th>Actions</th></tr></thead>
     <tbody>
-      @if (loading()) { <tr><td colspan="7"><div class="spinner" role="status" aria-label="Loading"></div></td></tr> }
+      @if (loading()) { <tr><td colspan="9"><div class="spinner" role="status" aria-label="Loading"></div></td></tr> }
       @for (s of services(); track s.id) {
         <tr>
           <td style="width:70px"><div class="thumb" style="overflow:hidden"><app-media [src]="s.imageUrl" [alt]="s.name" [label]="s.name" /></div></td>
@@ -15,6 +15,10 @@
           <td>{{ s.categoryName }}</td>
           <td>{{ duration(s.durationMinutes) }}</td>
           <td>{{ price(s) }}</td>
+          @if (statFor(s.name); as st) {
+            <td class="num">{{ st.bookings }}</td>
+            <td class="num">@if (st.revenue > 0) { {{ money(st.revenue) }} } @else { <span class="badge badge--zero">No sales recorded</span> }</td>
+          } @else { <td class="num">0</td><td class="num"><span class="badge badge--zero">No sales recorded</span></td> }
           <td><span class="badge" [class.badge--COMPLETED]="s.active" [class.badge--CANCELLED]="!s.active">{{ s.active ? 'Active' : 'Inactive' }}</span></td>
           <td><div class="actions">
             <button class="btn btn--outline btn--sm" type="button" (click)="edit(s)">Edit</button>

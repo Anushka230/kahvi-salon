@@ -11,21 +11,24 @@
 
 <div class="table-wrap">
   <table class="data">
-    <thead><tr><th>Customer</th><th>Contact</th><th>SMS consent</th><th>Bookings</th><th>Last appointment</th><th>Customer since</th><th></th></tr></thead>
+    <thead><tr><th>ID</th><th>Customer</th><th>Contact</th><th>Status</th><th class="num">Bookings</th><th class="num">Lifetime spend</th><th>Last visit</th><th>Customer since</th><th>SMS</th><th></th></tr></thead>
     <tbody>
-      @if (loading()) { <tr><td colspan="7"><div class="spinner" role="status" aria-label="Loading"></div></td></tr> }
+      @if (loading()) { <tr><td colspan="10"><div class="spinner" role="status" aria-label="Loading"></div></td></tr> }
       @else {
         @for (c of page()?.content; track c.id) {
           <tr>
+            <td><code class="cid" [title]="c.id">{{ shortId(c.id) }}</code></td>
             <td><strong>{{ c.fullName }}</strong></td>
             <td>{{ c.email }}<br><span class="muted">{{ c.phone }}</span></td>
-            <td><span class="badge" [class.badge--COMPLETED]="c.smsConsent">{{ c.smsConsent ? 'Yes' : 'No' }}</span></td>
-            <td>{{ c.appointmentCount }}</td>
+            <td><span class="badge" [class.badge--COMPLETED]="c.appointmentCount > 1">{{ c.appointmentCount > 1 ? 'Returning' : 'New' }}</span></td>
+            <td class="num">{{ c.appointmentCount }}</td>
+            <td class="num">{{ money(c.totalSpent) }}</td>
             <td>{{ date(c.lastAppointmentAt) }}</td>
             <td>{{ date(c.createdAt) }}</td>
+            <td><span class="badge" [class.badge--COMPLETED]="c.smsConsent">{{ c.smsConsent ? 'Yes' : 'No' }}</span></td>
             <td><button class="btn btn--outline btn--sm" type="button" (click)="open(c)">View</button></td>
           </tr>
-        } @empty { <tr><td colspan="7" class="center muted">No customers yet. They appear here after their first booking.</td></tr> }
+        } @empty { <tr><td colspan="10" class="center muted">No customers yet. They appear here after their first booking.</td></tr> }
       }
     </tbody>
   </table>
@@ -44,7 +47,15 @@
   <div class="modal-backdrop" (click)="close()">
     <div class="modal modal--wide" role="dialog" aria-modal="true" aria-labelledby="cu-title" (click)="$event.stopPropagation()">
       <h2 id="cu-title">{{ d.customer.fullName }}</h2>
+      <div class="mini-stats">
+        <div><span>Customer ID</span><strong class="cid-big">{{ shortId(d.customer.id) }}</strong></div>
+        <div><span>Status</span><strong>{{ d.appointments.length > 1 ? 'Returning' : 'New' }}</strong></div>
+        <div><span>Total bookings</span><strong>{{ d.appointments.length }}</strong></div>
+        <div><span>Completed</span><strong>{{ completed(d) }}</strong></div>
+        <div class="is-money"><span>Lifetime spending</span><strong>{{ money(spent(d)) }}</strong></div>
+      </div>
       <dl class="detail-list">
+        <dt>Last visit</dt><dd>{{ date(d.customer.lastAppointmentAt) }}</dd>
         <dt>Email</dt><dd><a [href]="'mailto:' + d.customer.email">{{ d.customer.email }}</a></dd>
         <dt>Mobile</dt><dd><a [href]="'tel:' + d.customer.phone">{{ d.customer.phone }}</a></dd>
         <dt>SMS consent</dt><dd>{{ d.customer.smsConsent ? 'Yes (agreed when booking)' : 'No, no texts will be sent' }}</dd>
@@ -73,3 +84,5 @@
     </div>
   </div>
 }
+
+<app-pos-history title="Imported by POS: past customers and call history" [tabs]="['customers', 'calls']" />

@@ -7,10 +7,11 @@ import { NotificationsStore } from '../../../core/services/notifications-store.s
 import { problemMessage } from '../../../core/util/errors';
 import { formatPrice, formatSalonDate, formatSalonDateTime } from '../../../core/util/format';
 import { Alert } from '../../../shared/components/alert';
+import { PosHistory } from '../pos/pos-history';
 
 @Component({
   selector: 'app-admin-customers',
-  imports: [ReactiveFormsModule, Alert],
+  imports: [ReactiveFormsModule, Alert, PosHistory],
   templateUrl: './admin-customers.html',
 })
 export class AdminCustomers {
@@ -76,6 +77,11 @@ export class AdminCustomers {
       error: (e: unknown) => this.error.set(problemMessage(e)),
     });
   }
+
+  protected shortId(id: string): string { return 'C-' + id.replace(/-/g, '').slice(0, 8).toUpperCase(); }
+  protected completed(d: CustomerDetail): number { return d.appointments.filter((a) => a.status === 'COMPLETED').length; }
+  /** Money actually collected from this customer's appointments (refunded/unpaid amounts are not counted). */
+  protected spent(d: CustomerDetail): number { return d.customer.totalSpent ?? d.appointments.reduce((a, x) => a + (x.amountPaid ?? 0), 0); }
 
   protected date(iso: string | null): string { return iso ? formatSalonDate(iso, { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/Chicago' }) : '—'; }
   protected when(iso: string): string { return formatSalonDateTime(iso); }
